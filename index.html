@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ふくろう先生と にっきをかこう！</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 1年生にも読みやすい丸ゴシック・教科書体風フォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 全体の基本フォント設定（丸ゴシックで温かみと読みやすさを重視） */
+    body {
+      font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+      background-color: #fdf8ee;
+      color: #3d3126;
+      overflow-x: hidden;
+    }
+
+    /* 原稿用紙内の手書き・教科書体風フォント */
+    .genkou-font {
+      font-family: 'Klee One', 'YuKyokasho', 'UD Digi Kyokasho N-R', serif;
+    }
+
+    /* フクロウのアニメーション */
+    @keyframes floatOwl {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes blinkEyes {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    @keyframes nodOwl {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg) translateY(2px); }
+      75% { transform: rotate(6deg) translateY(2px); }
+    }
+    @keyframes happyJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-14px) scale(1.05); }
+      60% { transform: translateY(0) scale(0.97); }
+      80% { transform: translateY(-6px) scale(1.02); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .owl-float {
+      animation: floatOwl 3.2s ease-in-out infinite;
+    }
+    .owl-nod {
+      animation: nodOwl 0.6s ease-in-out 2;
+    }
+    .owl-happy {
+      animation: happyJump 0.8s ease-in-out 2;
+    }
+    .owl-eyelid {
+      transform-origin: center;
+      animation: blinkEyes 4.5s infinite;
+    }
+    .mic-listening {
+      animation: pulseRing 1.5s infinite;
+    }
+
+    /* 縦書きレイアウト制御 */
+    .tategaki {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    /* 原稿用紙のマス目スタイル（15列 + 1まとめ列 = 16列、縦10行） */
+    .genkou-grid {
+      display: grid;
+      /* 右から左へ並べるため direction: rtl を使用 */
+      direction: rtl;
+      grid-template-columns: repeat(15, minmax(0, 1fr)) minmax(0, 1.05fr);
+      border-top: 2px solid #4a4540;
+      border-left: 2px solid #4a4540;
+      background-color: #ffffff;
+    }
+
+    .genkou-col {
+      display: grid;
+      grid-template-rows: repeat(10, minmax(0, 1fr));
+      direction: ltr;
+    }
+
+    .genkou-cell {
+      border-right: 1.5px solid #4a4540;
+      border-bottom: 1.5px solid #4a4540;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+      transition: background-color 0.2s;
+    }
+
+    .genkou-cell:hover {
+      background-color: #fffbeb;
+    }
+
+    /* 句読点（「、」「。」）をマスの右上に配置する縦書き組版 */
+    .char-punct {
+      position: absolute;
+      top: 4%;
+      right: 8%;
+      line-height: 1;
+    }
+
+    /* 閉じかぎかっこ（「」」「）」「】」など）をマスの左上に配置（回転あり） */
+    .char-close-bracket {
+      position: absolute;
+      top: 6%;
+      left: 8%;
+      display: inline-block;
+      transform: rotate(90deg);
+      line-height: 1;
+    }
+
+    /* 促音・拗音（「っ」「ゃ」「ゅ」「ょ」など）をやや右上に小さく配置 */
+    .char-small {
+      transform: translate(14%, -12%) scale(0.76);
+      display: inline-block;
+      line-height: 1;
+    }
+
+    /* 長音符「ー」や開き括弧「（」「「」の縦書き回転調整 */
+    .char-rotate {
+      display: inline-block;
+      transform: rotate(90deg);
+      line-height: 1;
+    }
+
+    /* 一番左端（16列目）の「つかったかん字・カタカナのことば」列 */
+    .genkou-summary-col {
+      border-right: 1.5px solid #4a4540;
+      border-bottom: 1.5px solid #4a4540;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 2px;
+      direction: ltr;
+      background-color: #fcfbf9;
+    }
+
+    /* ボタンのぷっくり感・押しやすさ */
+    .kid-btn {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+      transition: all 0.12s ease;
+    }
+    .kid-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    /* 印刷用スタイル（A4横向きで原稿用紙だけを美しく印刷） */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #genkou-paper {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 275mm !important;
+        margin: 0 auto !important;
+        padding: 4mm !important;
+      }
+    }
+
+    /* 50音表の縦書きグリッド（右から「あかさたなはまやらわ」） */
+    .gojuon-grid {
+      display: grid;
+      direction: rtl;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .gojuon-col {
+      display: grid;
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー（印刷時は非表示） -->
+  <header class="no-print bg-amber-400 border-b-4 border-amber-500 px-4 py-3 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <span class="bg-white text-amber-700 font-black px-3 py-1 rounded-full text-sm sm:text-base shadow-sm">
+          １ねんせい にっきサポート
+        </span>
+        <h1 class="text-xl sm:text-2xl font-black text-amber-950 tracking-wide">
+          ふくろう先生と にっきをかこう！
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 音声読み上げ ON/OFF ボタン -->
+        <button id="toggle-voice-btn" type="button"
+          class="kid-btn bg-white hover:bg-amber-50 text-amber-900 font-bold px-3 py-2 rounded-2xl border-2 border-amber-600 flex items-center gap-1.5 text-sm sm:text-base cursor-pointer">
+          <span id="voice-icon" class="text-lg">🔊</span>
+          <span id="voice-label">こえ：オン</span>
+        </button>
+
+        <!-- 最初からやりなおすボタン -->
+        <button id="reset-all-btn" type="button"
+          class="kid-btn bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold px-3 py-2 rounded-2xl border-2 border-rose-400 text-sm sm:text-base cursor-pointer">
+          さいしょから
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メイン2カラムレイアウトコンテンツ（左：対話＆入力パッド / 右：原稿用紙） -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- 左カラム：フクロウ先生（ほーほー）との対話・入力エリア（印刷時は非表示） -->
+    <section class="no-print lg:col-span-5 bg-white rounded-3xl border-4 border-amber-300 shadow-lg p-4 sm:p-5 flex flex-col gap-4">
+
+      <!-- ステップ進行バー -->
+      <div class="flex items-center justify-between bg-amber-50 px-3 py-2 rounded-2xl border border-amber-200">
+        <span class="text-xs sm:text-sm font-bold text-amber-800" id="step-indicator-text">
+          じゅんび（ばんごう・おなまえ・ひづけ）
+        </span>
+        <div class="flex gap-1.5" id="step-dots">
+          <!-- JSでドット生成 -->
+        </div>
+      </div>
+
+      <!-- フクロウ先生＆吹き出しエリア -->
+      <div class="flex items-start gap-3 sm:gap-4 bg-gradient-to-br from-amber-50 to-orange-50 p-3.5 sm:p-4 rounded-3xl border-2 border-amber-200">
+        <!-- 可愛いフクロウSVGキャラクター -->
+        <div id="owl-character" class="owl-float shrink-0 w-20 h-20 sm:w-24 sm:h-24 select-none cursor-pointer" title="クリックすると おはなしするよ">
+          <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow">
+            <!-- 体のベース -->
+            <ellipse cx="70" cy="80" rx="48" ry="50" fill="#8B5A2B" />
+            <!-- おなかのクリーム色 -->
+            <ellipse cx="70" cy="90" rx="34" ry="36" fill="#FFF3D6" />
+            <!-- おなかの羽模様 -->
+            <path d="M55 78 Q60 84 65 78 M75 78 Q80 84 85 78 M50 92 Q55 98 60 92 M65 92 Q70 98 75 92 M80 92 Q85 98 90 92 M58 106 Q63 112 68 106 M72 106 Q77 112 82 106"
+                  stroke="#D4A373" stroke-width="3" fill="none" stroke-linecap="round" />
+            <!-- 耳（羽角） -->
+            <path d="M28 45 L22 22 L46 35 Z" fill="#6F4518" />
+            <path d="M112 45 L118 22 L94 35 Z" fill="#6F4518" />
+            <!-- 左の翼 -->
+            <path d="M23 68 Q10 88 26 112 Q34 95 30 74 Z" fill="#6F4518" />
+            <!-- 右の翼 -->
+            <path d="M117 68 Q130 88 114 112 Q106 95 110 74 Z" fill="#6F4518" />
+            <!-- 目のまわりの大きな輪 -->
+            <circle cx="51" cy="54" r="21" fill="#FDE68A" stroke="#6F4518" stroke-width="2.5" />
+            <circle cx="89" cy="54" r="21" fill="#FDE68A" stroke="#6F4518" stroke-width="2.5" />
+            <!-- 白目 -->
+            <circle cx="51" cy="54" r="15" fill="#FFFFFF" />
+            <circle cx="89" cy="54" r="15" fill="#FFFFFF" />
+            <!-- 黒目とハイライト（まばたきグループ） -->
+            <g class="owl-eyelid">
+              <circle cx="53" cy="54" r="8.5" fill="#2B2118" />
+              <circle cx="56" cy="50" r="3" fill="#FFFFFF" />
+              <circle cx="87" cy="54" r="8.5" fill="#2B2118" />
+              <circle cx="90" cy="50" r="3" fill="#FFFFFF" />
+            </g>
+            <!-- くちばし -->
+            <path d="M64 62 L76 62 L70 73 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.5" stroke-linejoin="round" />
+            <!-- ほっぺのピンク -->
+            <ellipse cx="36" cy="68" rx="6" ry="4" fill="#FCA5A5" opacity="0.75" />
+            <ellipse cx="104" cy="68" rx="6" ry="4" fill="#FCA5A5" opacity="0.75" />
+            <!-- 博士帽（先生のしるし） -->
+            <polygon points="70,12 102,23 70,33 38,23" fill="#1E293B" />
+            <rect x="54" y="25" width="32" height="7" rx="2" fill="#334155" />
+            <path d="M96 24 L102 38" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="102" cy="39" r="2.5" fill="#FBBF24" />
+            <!-- 足 -->
+            <path d="M52 128 L48 135 M56 128 L56 136 M60 128 L63 135" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round" />
+            <path d="M80 128 L77 135 M84 128 L84 136 M88 128 L92 135" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- ほーほー先生のセリフ吹き出し -->
+        <div class="flex-1 relative bg-white p-3.5 sm:p-4 rounded-2xl border-2 border-amber-400 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+              ほーほー せんせい
+            </span>
+            <button id="speak-again-btn" type="button"
+              class="text-xs font-bold text-sky-700 bg-sky-100 hover:bg-sky-200 px-2.5 py-1 rounded-full cursor-pointer">
+              🔊 もういちど きく
+            </button>
+          </div>
+          <p id="owl-message" class="text-base sm:text-lg font-bold leading-relaxed text-stone-800">
+            こんにちは！ ぼくは ふくろうの ほーほーだよ。いっしょに にっきを かこう！
+          </p>
+        </div>
+      </div>
+
+      <!-- ステップごとの入力・選択フォームコンテナ -->
+      <div id="step-content" class="flex flex-col gap-3">
+        <!-- JavaScriptで動的に描画 -->
+      </div>
+
+      <!-- 3つのえらべる入力パッド（おしゃべり / ゆびでかく / 50おん） -->
+      <div id="universal-input-pad" class="bg-amber-50/90 rounded-3xl border-3 border-amber-300 p-3 sm:p-3.5 flex flex-col gap-2.5 shadow-inner">
+        <div class="flex items-center justify-between flex-wrap gap-1">
+          <span class="text-xs sm:text-sm font-black text-amber-900">
+            ✨ にゅうりょくの しかたを えらぼう：
+          </span>
+          <span id="active-target-label" class="text-xs font-bold bg-white text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-300">
+            いま かくところ：なまえ
+          </span>
+        </div>
+
+        <!-- 3つの入力モード切り替えタブ -->
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-mode="voice"
+            class="input-mode-tab kid-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+            <span class="text-lg">🎤</span>
+            <span>おしゃべり</span>
+          </button>
+          <button type="button" data-mode="handwriting"
+            class="input-mode-tab kid-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+            <span class="text-lg">✍️</span>
+            <span>ゆびでかく</span>
+          </button>
+          <button type="button" data-mode="gojuon"
+            class="input-mode-tab kid-btn py-2 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer">
+            <span class="text-lg">🔤</span>
+            <span>50おん</span>
+          </button>
+        </div>
+
+        <!-- 選択された入力モードのパネル本体 -->
+        <div id="input-mode-body" class="bg-white rounded-2xl border-2 border-amber-200 p-2.5">
+          <!-- JavaScriptで動的に描画 -->
+        </div>
+      </div>
+
+      <!-- ナビゲーションボタン（もどる / つぎへ） -->
+      <div id="step-nav" class="flex items-center justify-between gap-3 pt-2 border-t-2 border-dashed border-amber-200">
+        <button id="prev-step-btn" type="button"
+          class="kid-btn bg-stone-200 hover:bg-stone-300 text-stone-800 font-extrabold px-4 py-3 rounded-2xl text-base sm:text-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          ← もどる
+        </button>
+        <button id="next-step-btn" type="button"
+          class="kid-btn flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-2xl text-base sm:text-lg cursor-pointer">
+          つぎへ すすむ →
+        </button>
+      </div>
+    </section>
+
+    <!-- 右カラム：原稿用紙リアルタイムプレビュー＆清書エリア -->
+    <section id="print-area-wrapper" class="lg:col-span-7 flex flex-col gap-3">
+
+      <!-- ツールバー（印刷時は非表示） -->
+      <div class="no-print bg-white rounded-2xl border-2 border-sky-300 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📝</span>
+          <span class="font-extrabold text-sky-950 text-sm sm:text-base">
+            できあがった にっき（たてがき げんこうようし）
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 読み上げボタン（完成文） -->
+          <button id="read-diary-btn" type="button"
+            class="kid-btn bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold px-3 py-2 rounded-xl border border-sky-400 text-xs sm:text-sm cursor-pointer">
+            🔊 にっきを よむ
+          </button>
+
+          <!-- 直接編集（微調整）モードボタン -->
+          <button id="edit-direct-btn" type="button"
+            class="kid-btn bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3 py-2 rounded-xl border border-amber-400 text-xs sm:text-sm cursor-pointer">
+            ✏️ ぶんを なおす
+          </button>
+        </div>
+      </div>
+
+      <!-- 直接編集パネル（普段は隠れていて「ぶんを なおす」で開閉） -->
+      <div id="direct-edit-panel" class="no-print hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 shadow-inner">
+        <div class="flex items-center justify-between mb-2">
+          <label for="direct-textarea" class="font-extrabold text-amber-950 text-sm sm:text-base">
+            ✏️ じぶんで じを なおしたり つけたり できるよ（うえの パッドでも かけるよ）：
+          </label>
+          <button id="close-direct-edit-btn" type="button"
+            class="bg-amber-500 text-white font-bold px-3 py-1 rounded-xl text-xs sm:text-sm cursor-pointer">
+            かんりょう ✓
+          </button>
+        </div>
+        <textarea id="direct-textarea" rows="3"
+          class="w-full p-3 rounded-xl border-2 border-amber-300 text-base sm:text-lg font-bold focus:outline-none focus:border-amber-500 bg-white"
+          placeholder="ここに にっきの ぶんが はいります"></textarea>
+        <p class="text-xs text-amber-800 mt-1">
+          ※ １ぎょうめ（ひづけ）の つぎの ぎょうから じどうで １マス あけて はいります。
+        </p>
+      </div>
+
+      <!-- 添付画像を忠実に再現した横長・縦書き原稿用紙 -->
+      <div id="genkou-paper" class="bg-white rounded-2xl border-2 border-stone-300 shadow-xl p-3 sm:p-6 genkou-font">
+
+        <!-- 上部欄外：「ばん　なまえ（　　　）　　　ノ」 -->
+        <div class="flex items-end justify-between px-2 pb-1.5 text-stone-800 text-xs sm:text-base select-none">
+          <div class="w-16 sm:w-24"></div>
+          <!-- 中央付近の「ばん　なまえ（　）」 -->
+          <div class="flex items-center gap-3 sm:gap-5 tracking-widest">
+            <div class="flex items-center gap-1">
+              <span id="paper-number" class="inline-block min-w-[2.2rem] text-center border-b border-dotted border-stone-400 font-semibold"></span>
+              <span>ばん</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <span>なまえ</span>
+              <span>（</span>
+              <span id="paper-name" class="inline-block min-w-[6rem] sm:min-w-[8rem] text-center font-semibold tracking-normal"></span>
+              <span>）</span>
+            </div>
+          </div>
+          <!-- 右端の「ノ」のようなページ/番号欄の斜線 -->
+          <div class="w-16 sm:w-24 text-right pr-2 font-normal text-stone-700">
+            ノ
+          </div>
+        </div>
+
+        <!-- 原稿用紙マス目本体（15列 + 左端まとめ1列 = 16列、縦10行） -->
+        <div id="genkou-grid" class="genkou-grid w-full">
+          <!-- JavaScriptで15列×10マス＋左端列を動的生成 -->
+        </div>
+
+        <!-- 文字数カウント等のガイド（印刷時は非表示） -->
+        <div class="no-print mt-2.5 flex flex-wrap items-center justify-between text-xs text-stone-500 px-1">
+          <span id="char-count-info">いま 0もじ かいたよ（150もじまで はいるよ）</span>
+          <span>※ １ぎょうめは ひづけ、２ぎょうめから １マスあけて かきはじめるよ</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- カスタム確認ダイアログ（alert/confirmの代わり） -->
+  <div id="custom-modal" class="no-print hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-sm w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">🦉</div>
+      <h3 id="modal-title" class="text-xl font-black text-stone-800 mb-2">さいしょから かきなおす？</h3>
+      <p id="modal-desc" class="text-sm sm:text-base text-stone-600 mb-5">
+        いま かいた にっきが きえて、さいしょの しつもんに もどるよ。
+      </p>
+      <div class="flex gap-3 justify-center">
+        <button id="modal-cancel-btn" type="button"
+          class="kid-btn flex-1 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-2.5 rounded-2xl cursor-pointer">
+          やめる
+        </button>
+        <button id="modal-ok-btn" type="button"
+          class="kid-btn flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-2.5 rounded-2xl cursor-pointer">
+          さいしょから
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ふくろう先生と にっきをかこう！
+     * 小学校1年生向け 縦書き原稿用紙日記サポートアプリ
+     * 3つの入力モード（音声認識 / 手書き文字認識 / 50音キーボード）搭載版
+     */
+
+    // ==========================================
+    // 1. アプリの状態管理 (State)
+    // ==========================================
+    const state = {
+      currentStep: 0, // 0〜7のステップ
+      voiceEnabled: true,
+      // 3つの入力モード: 'voice' | 'handwriting' | 'gojuon'
+      inputMode: 'gojuon',
+      // 現在パッドからの入力を受け取るターゲットフィールド
+      activeField: 'studentName',
+      // 50音パッドのサブタブ: 'hiragana' | 'katakana' | 'symbols'
+      gojuonTab: 'hiragana',
+      // 音声認識中フラグ
+      isListening: false,
+
+      studentNumber: '',
+      studentName: '',
+      // 日付（月・日・曜日を個別に選べるように保持）
+      dateMonth: 12,
+      dateDay: 13,
+      dateWeekday: '金',
+      dateVerticalStr: '十二月十三日（金）',
+      // 各ステップの回答データ
+      whenText: '',       // ステップ1: いつのこと
+      whereText: '',      // ステップ2: どこで
+      whatText: '',       // ステップ3: なにをしたか
+      feelingText: '',    // ステップ4: そのときどう思ったか
+      wasTold: null,      // ステップ5: だれかになにかいわれた？ ('yes' | 'no' | null)
+      whoTold: '',        // ステップ6-1: だれに
+      whatTold: '',       // ステップ6-2: なんていわれた
+      afterFeeling: '',   // ステップ6-3: それをきいてどう思ったか（任意）
+      futureText: '',     // ステップ7: これからどうしたい？
+      // 直接編集モード用
+      isManualEdited: false,
+      manualBodyText: '',
+      // 漢字・カタカナカウントの手動補正値
+      kanjiCountOverride: null,
+      katakanaCountOverride: null
+    };
+
+    // フィールド名と子ども向け表示ラベルの対応表
+    const FIELD_LABELS = {
+      studentNumber: 'じぶんの ばんごう',
+      studentName: 'おなまえ',
+      whenText: 'いつの こと',
+      whereText: 'どこで',
+      whatText: 'なにを したか',
+      feelingText: 'どう おもったか',
+      whoTold: 'だれに いわれたか',
+      whatTold: 'なんて いわれたか',
+      afterFeeling: 'きいて どう おもったか',
+      futureText: 'これから どう したいか',
+      manualBodyText: 'にっきの ぶん',
+      kanjiCountOverride: 'つかった かん字の かず',
+      katakanaCountOverride: 'つかった カタカナの かず'
+    };
+
+    // ステップ定義とフクロウ先生のセリフ
+    const STEPS = [
+      {
+        id: 0,
+        label: 'じゅんび',
+        defaultField: 'studentName',
+        owlText: 'こんにちは！ ぼくは ふくろうの ほーほーだよ。まず ばんごうと おなまえ、いつの にっきか おしえてね！'
+      },
+      {
+        id: 1,
+        label: '① いつ',
+        defaultField: 'whenText',
+        owlText: 'いつの ことを かく？ したの ボタンを くみあわせて えらぶか、おしゃべり・ゆび・50おんで かいてね。'
+      },
+      {
+        id: 2,
+        label: '② どこで',
+        defaultField: 'whereText',
+        owlText: 'どこでの おはなしかな？ 「がっこうで」や「こうえんで」みたいに おしえてね！'
+      },
+      {
+        id: 3,
+        label: '③ なにをした',
+        defaultField: 'whatText',
+        owlText: 'なにの ことを かく？ どんな ことが あったか おしえてね！'
+      },
+      {
+        id: 4,
+        label: '④ きもち',
+        defaultField: 'feelingText',
+        owlText: 'そのとき どう おもった？ どんな きもちだったかな？'
+      },
+      {
+        id: 5,
+        label: '⑤ いわれた？',
+        defaultField: 'whatText',
+        owlText: 'だれかに なにか いわれた？ ひとりだった ときは「いわれなかった」を えらんでね。'
+      },
+      {
+        id: 6,
+        label: '⑥ なんていわれた？',
+        defaultField: 'whoTold',
+        owlText: 'だれに なんて いわれたの？ おしえて ほしいな！'
+      },
+      {
+        id: 7,
+        label: '⑦ これから',
+        defaultField: 'futureText',
+        owlText: 'これから どう したい？ したの ボタンから えらぶか、パッドで かいてね！'
+      },
+      {
+        id: 8,
+        label: '⑧ かんせい！',
+        defaultField: 'manualBodyText',
+        owlText: 'すごい！ じょうずに にっきが かけたね！「にっきを ぜんぶ よんでみる」を おして きいてみよう。これを みて げんこうようしに かけば ばっちりだよ！'
+      }
+    ];
+
+    // ==========================================
+    // 2. 日付・漢数字変換ユーティリティ
+    // ==========================================
+    const WEEKDAYS_KANJI = ['日', '月', '火', '水', '木', '金', '土'];
+
+    function numberToKanji(num) {
+      const digits = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      if (num <= 0 || num > 31) return String(num);
+      if (num < 10) return digits[num];
+      if (num === 10) return '十';
+      if (num < 20) return '十' + digits[num % 10];
+      if (num === 20) return '二十';
+      if (num < 30) return '二十' + digits[num % 10];
+      if (num === 30) return '三十';
+      return '三十一';
+    }
+
+    function updateVerticalDateString() {
+      const mKanji = numberToKanji(state.dateMonth);
+      const dKanji = numberToKanji(state.dateDay);
+      state.dateVerticalStr = `${mKanji}月${dKanji}日（${state.dateWeekday}）`;
+    }
+
+    // ==========================================
+    // 3. 音声読み上げ (Web Speech API)
+    // ==========================================
+    function speakText(text, forceSpeak = false) {
+      if (!state.voiceEnabled && !forceSpeak) return;
+      if (!('speechSynthesis' in window)) return;
+
+      try {
+        window.speechSynthesis.cancel();
+        const cleanText = text.replace(/「|」/g, ' ').replace(/（/g, ' ').replace(/）/g, ' ').replace(/\n/g, ' ');
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = 'ja-JP';
+        utter.rate = 0.90;
+        utter.pitch = 1.15;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn('音声読み上げエラー:', e);
+      }
+    }
+
+    // ==========================================
+    // 3.5 3つの入力モード用データ・ロジック（文字操作 / 音声認識 / 手書き認識 / 50音）
+    // ==========================================
+
+    const DAKUTEN_MAP = {
+      'か':'が','き':'ぎ','く':'ぐ','け':'げ','こ':'ご',
+      'さ':'ざ','し':'じ','す':'ず','せ':'ぜ','そ':'ぞ',
+      'た':'だ','ち':'ぢ','つ':'づ','て':'で','と':'ど',
+      'は':'ば','ひ':'び','ふ':'ぶ','へ':'べ','ほ':'ぼ',
+      'う':'ゔ',
+      'カ':'ガ','キ':'ギ','ク':'グ','ケ':'ゲ','コ':'ゴ',
+      'サ':'ザ','シ':'ジ','ス':'ズ','セ':'ゼ','ソ':'ゾ',
+      'タ':'ダ','チ':'ヂ','ツ':'ヅ','テ':'デ','ト':'ド',
+      'ハ':'バ','ヒ':'ビ','フ':'ブ','ヘ':'ベ','ホ':'ボ',
+      'ウ':'ヴ',
+      'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ',
+      'ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ',
+      'だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と',
+      'ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ',
+      'ガ':'カ','ギ':'キ','グ':'ク','ゲ':'ケ','ゴ':'コ',
+      'ザ':'サ','ジ':'シ','ズ':'ス','ゼ':'セ','ゾ':'ソ',
+      'ダ':'タ','ヂ':'チ','ヅ':'ツ','デ':'テ','ド':'ト',
+      'バ':'ハ','ビ':'ヒ','ブ':'フ','ベ':'ヘ','ボ':'ホ'
+    };
+
+    const HANDAKUTEN_MAP = {
+      'は':'ぱ','ひ':'ぴ','ふ':'ぷ','へ':'ぺ','ほ':'ぽ',
+      'ば':'ぱ','び':'ぴ','ぶ':'ぷ','べ':'ぺ','ぼ':'ぽ',
+      'ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ',
+      'ハ':'パ','ヒ':'ピ','フ':'プ','ヘ':'ペ','ホ':'ポ',
+      'バ':'パ','ビ':'ピ','ブ':'プ','ベ':'ペ','ボ':'ポ',
+      'パ':'ハ','ピ':'ヒ','プ':'フ','ペ':'ヘ','ポ':'ホ'
+    };
+
+    const SMALL_CHAR_MAP = {
+      'あ':'ぁ','い':'ぃ','う':'ぅ','え':'ぇ','お':'ぉ',
+      'つ':'っ','や':'ゃ','ゆ':'ゅ','よ':'ょ','わ':'ゎ',
+      'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お',
+      'っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゎ':'わ',
+      'ア':'ァ','イ':'ィ','ウ':'ゥ','エ':'ェ','オ':'ォ',
+      'ツ':'ッ','ヤ':'ャ','ユ':'ュ','ヨ':'ョ','ワ':'ヮ',
+      'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ',
+      'ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ'
+    };
+
+    function setActiveField(fieldName) {
+      if (!FIELD_LABELS[fieldName]) return;
+      state.activeField = fieldName;
+      const labelEl = document.getElementById('active-target-label');
+      if (labelEl) {
+        labelEl.textContent = `いま かくところ：${FIELD_LABELS[fieldName]}`;
+      }
+      document.querySelectorAll('[data-field-target]').forEach(el => {
+        if (el.dataset.fieldTarget === fieldName) {
+          el.classList.add('ring-4', 'ring-sky-300', 'border-sky-500');
+        } else {
+          el.classList.remove('ring-4', 'ring-sky-300', 'border-sky-500');
+        }
+      });
+    }
+
+    function getFieldValue(fieldName) {
+      if (fieldName === 'kanjiCountOverride') {
+        if (state.kanjiCountOverride !== null) return String(state.kanjiCountOverride);
+        return String(countKanjiAndKatakana(buildDiaryBodyText()).kanjiCount);
+      }
+      if (fieldName === 'katakanaCountOverride') {
+        if (state.katakanaCountOverride !== null) return String(state.katakanaCountOverride);
+        return String(countKanjiAndKatakana(buildDiaryBodyText()).katakanaCount);
+      }
+      if (fieldName === 'manualBodyText' && !state.isManualEdited) {
+        return buildDiaryBodyText();
+      }
+      return state[fieldName] || '';
+    }
+
+    function updateFieldValue(fieldName, newValue) {
+      if (fieldName === 'kanjiCountOverride') {
+        const num = parseInt(newValue.replace(/[^0-9]/g, ''), 10);
+        state.kanjiCountOverride = isNaN(num) ? null : num;
+        const inp = document.getElementById('input-kanji-count');
+        if (inp) inp.value = isNaN(num) ? '' : String(num);
+        renderGenkouPaper();
+        return;
+      }
+      if (fieldName === 'katakanaCountOverride') {
+        const num = parseInt(newValue.replace(/[^0-9]/g, ''), 10);
+        state.katakanaCountOverride = isNaN(num) ? null : num;
+        const inp = document.getElementById('input-katakana-count');
+        if (inp) inp.value = isNaN(num) ? '' : String(num);
+        renderGenkouPaper();
+        return;
+      }
+
+      state[fieldName] = newValue;
+
+      if (fieldName === 'manualBodyText') {
+        state.isManualEdited = true;
+        const ta = document.getElementById('direct-textarea');
+        if (ta) ta.value = newValue;
+      } else if (fieldName !== 'studentNumber' && fieldName !== 'studentName') {
+        state.isManualEdited = false;
+      }
+
+      const targetInput = document.querySelector(`[data-field-target="${fieldName}"]`);
+      if (targetInput) {
+        targetInput.value = newValue;
+      }
+
+      renderGenkouPaper();
+    }
+
+    function appendTextToActiveField(str) {
+      const field = state.activeField;
+      const cur = getFieldValue(field);
+      const maxLen = field === 'studentNumber' ? 4 : (field === 'studentName' ? 12 : 150);
+      const next = (cur + str).slice(0, maxLen);
+      updateFieldValue(field, next);
+      triggerOwlAnimation('nod');
+    }
+
+    function backspaceActiveField() {
+      const field = state.activeField;
+      const cur = getFieldValue(field);
+      if (!cur) return;
+      const next = Array.from(cur).slice(0, -1).join('');
+      updateFieldValue(field, next);
+    }
+
+    function transformLastCharInActiveField(type) {
+      const field = state.activeField;
+      const cur = getFieldValue(field);
+      if (!cur) return;
+      const chars = Array.from(cur);
+      const last = chars[chars.length - 1];
+      let converted = null;
+      if (type === 'dakuten') converted = DAKUTEN_MAP[last];
+      if (type === 'handakuten') converted = HANDAKUTEN_MAP[last];
+      if (type === 'small') converted = SMALL_CHAR_MAP[last];
+      if (converted) {
+        chars[chars.length - 1] = converted;
+        updateFieldValue(field, chars.join(''));
+      }
+    }
+
+    // --- 音声認識（おしゃべり入力） ---
+    let speechRecognitionInstance = null;
+
+    function toggleSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById('voice-rec-status');
+      const micBtn = document.getElementById('voice-rec-btn');
+
+      if (!SpeechRecognition) {
+        if (statusEl) {
+          statusEl.textContent = 'この ブラウザでは おしゃべり にゅうりょくが つかえないみたい。「ゆびでかく」か「50おん」を つかってね！';
+          statusEl.className = 'text-xs sm:text-sm font-bold text-rose-600 text-center';
+        }
+        return;
+      }
+
+      if (state.isListening && speechRecognitionInstance) {
+        speechRecognitionInstance.stop();
+        return;
+      }
+
+      try {
+        speechRecognitionInstance = new SpeechRecognition();
+        speechRecognitionInstance.lang = 'ja-JP';
+        speechRecognitionInstance.interimResults = false;
+        speechRecognitionInstance.maxAlternatives = 1;
+
+        speechRecognitionInstance.onstart = () => {
+          state.isListening = true;
+          if (micBtn) micBtn.classList.add('mic-listening', 'bg-rose-600');
+          if (statusEl) {
+            statusEl.textContent = '🔴 きいているよ！ ゆっくり おはなししてね…';
+            statusEl.className = 'text-sm font-black text-rose-600 text-center';
+          }
+          speakText('きいているよ');
+        };
+
+        speechRecognitionInstance.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          if (transcript) {
+            appendTextToActiveField(transcript);
+            if (statusEl) {
+              statusEl.textContent = `✨「${transcript}」と いれたよ！`;
+              statusEl.className = 'text-sm font-black text-emerald-700 text-center';
+            }
+          }
+        };
+
+        speechRecognitionInstance.onerror = (event) => {
+          state.isListening = false;
+          if (micBtn) micBtn.classList.remove('mic-listening', 'bg-rose-600');
+          if (statusEl) {
+            statusEl.textContent = 'うまく ききとれなかったよ。もういちど マイクを おしてね！';
+            statusEl.className = 'text-xs sm:text-sm font-bold text-amber-800 text-center';
+          }
+        };
+
+        speechRecognitionInstance.onend = () => {
+          state.isListening = false;
+          if (micBtn) micBtn.classList.remove('mic-listening', 'bg-rose-600');
+        };
+
+        speechRecognitionInstance.start();
+      } catch (err) {
+        console.warn('SpeechRecognition error:', err);
+      }
+    }
+
+    // --- 手書き認識エンジン（DTW＋筆順テンプレートマッチング） ---
+    let hwStrokes = [];
+    let hwCurrentStroke = [];
+    let hwIsDrawing = false;
+
+    const CHAR_STROKE_TEMPLATES = [
+      { char: 'あ', strokes: [[[0.2,0.28],[0.75,0.25]], [[0.48,0.12],[0.45,0.55],[0.48,0.85]], [[0.68,0.42],[0.52,0.68],[0.28,0.82],[0.22,0.68],[0.38,0.52],[0.65,0.52],[0.8,0.68],[0.72,0.86]]] },
+      { char: 'い', strokes: [[[0.28,0.24],[0.26,0.55],[0.32,0.78],[0.42,0.68]], [[0.68,0.3],[0.76,0.52],[0.78,0.72]]] },
+      { char: 'う', strokes: [[[0.42,0.16],[0.58,0.22]], [[0.28,0.42],[0.55,0.36],[0.72,0.48],[0.65,0.72],[0.42,0.88]]] },
+      { char: 'え', strokes: [[[0.4,0.16],[0.6,0.22]], [[0.25,0.4],[0.68,0.36],[0.35,0.68],[0.55,0.62],[0.65,0.82],[0.82,0.82]]] },
+      { char: 'お', strokes: [[[0.2,0.3],[0.62,0.28]], [[0.42,0.14],[0.42,0.82],[0.24,0.84],[0.22,0.7],[0.45,0.55],[0.72,0.55],[0.82,0.72],[0.68,0.86]], [[0.72,0.22],[0.84,0.34]]] },
+      { char: 'か', strokes: [[[0.2,0.42],[0.54,0.36],[0.54,0.68],[0.44,0.82]], [[0.4,0.18],[0.32,0.55],[0.22,0.82]], [[0.72,0.3],[0.84,0.52]]] },
+      { char: 'き', strokes: [[[0.24,0.28],[0.74,0.24]], [[0.22,0.48],[0.76,0.44]], [[0.44,0.14],[0.56,0.58]], [[0.3,0.72],[0.45,0.84],[0.68,0.84]]] },
+      { char: 'き', strokes: [[[0.24,0.28],[0.74,0.24]], [[0.22,0.48],[0.76,0.44]], [[0.44,0.14],[0.56,0.58],[0.42,0.65],[0.32,0.76],[0.52,0.86],[0.72,0.84]]] },
+      { char: 'く', strokes: [[[0.65,0.18],[0.32,0.5],[0.68,0.84]]] },
+      { char: 'け', strokes: [[[0.24,0.2],[0.22,0.55],[0.28,0.8]], [[0.45,0.38],[0.82,0.35]], [[0.66,0.16],[0.66,0.58],[0.52,0.85]]] },
+      { char: 'こ', strokes: [[[0.3,0.28],[0.7,0.28],[0.62,0.38]], [[0.26,0.72],[0.48,0.8],[0.76,0.78]]] },
+      { char: 'さ', strokes: [[[0.24,0.34],[0.76,0.28]], [[0.44,0.16],[0.6,0.56]], [[0.3,0.72],[0.45,0.84],[0.68,0.84]]] },
+      { char: 'し', strokes: [[[0.34,0.18],[0.34,0.65],[0.45,0.82],[0.68,0.82],[0.82,0.66]]] },
+      { char: 'す', strokes: [
+        [[0.18,0.30],[0.82,0.26]],
+        [[0.54,0.12],[0.54,0.58],[0.44,0.66],[0.36,0.56],[0.44,0.44],[0.55,0.48],[0.56,0.72],[0.42,0.90]]
+      ]},
+      { char: 'す', strokes: [
+        [[0.18,0.28],[0.82,0.25]],
+        [[0.55,0.12],[0.55,0.55],[0.46,0.62],[0.40,0.54],[0.47,0.46],[0.56,0.52],[0.54,0.75],[0.38,0.90]]
+      ]},
+      { char: 'す', strokes: [
+        [[0.16,0.30],[0.84,0.26]],
+        [[0.54,0.12],[0.56,0.62],[0.40,0.70],[0.30,0.56],[0.42,0.40],[0.58,0.46],[0.58,0.74],[0.40,0.92]]
+      ]},
+      { char: 'す', strokes: [
+        [[0.18,0.28],[0.82,0.26]],
+        [[0.54,0.12],[0.54,0.60],[0.42,0.62],[0.40,0.48],[0.54,0.48]],
+        [[0.55,0.55],[0.54,0.76],[0.40,0.90]]
+      ]},
+      { char: 'す', strokes: [
+        [[0.20,0.30],[0.80,0.28]],
+        [[0.52,0.14],[0.52,0.64],[0.44,0.58],[0.52,0.50],[0.52,0.76],[0.38,0.90]]
+      ]},
+      { char: 'せ', strokes: [[[0.18,0.44],[0.84,0.38]], [[0.66,0.2],[0.66,0.55],[0.56,0.62]], [[0.36,0.22],[0.36,0.74],[0.48,0.82],[0.76,0.8]]] },
+      { char: 'そ', strokes: [[[0.3,0.22],[0.64,0.2],[0.32,0.48],[0.76,0.44],[0.48,0.62],[0.46,0.78],[0.66,0.86]]] },
+      { char: 'た', strokes: [[[0.2,0.32],[0.56,0.28]], [[0.4,0.15],[0.32,0.56],[0.24,0.85]], [[0.56,0.52],[0.78,0.48]], [[0.54,0.76],[0.78,0.82]]] },
+      { char: 'ち', strokes: [[[0.22,0.3],[0.72,0.26]], [[0.44,0.15],[0.36,0.54],[0.58,0.48],[0.76,0.58],[0.72,0.76],[0.46,0.88]]] },
+      { char: 'つ', strokes: [[[0.2,0.42],[0.55,0.32],[0.78,0.46],[0.72,0.68],[0.42,0.82]]] },
+      { char: 'て', strokes: [[[0.22,0.28],[0.76,0.24],[0.48,0.48],[0.44,0.68],[0.62,0.84]]] },
+      { char: 'と', strokes: [[[0.36,0.18],[0.44,0.48]], [[0.72,0.34],[0.44,0.52],[0.34,0.72],[0.5,0.82],[0.76,0.8]]] },
+      { char: 'な', strokes: [[[0.2,0.3],[0.54,0.26]], [[0.38,0.15],[0.28,0.65]], [[0.64,0.32],[0.78,0.42]], [[0.62,0.5],[0.62,0.78],[0.46,0.84],[0.44,0.72],[0.64,0.72],[0.78,0.82]]] },
+      { char: 'に', strokes: [[[0.26,0.22],[0.24,0.56],[0.28,0.82]], [[0.48,0.32],[0.76,0.3]], [[0.46,0.72],[0.62,0.8],[0.8,0.78]]] },
+      { char: 'ぬ', strokes: [[[0.26,0.24],[0.34,0.58],[0.46,0.78]], [[0.58,0.2],[0.52,0.58],[0.36,0.8],[0.22,0.74],[0.32,0.52],[0.62,0.44],[0.8,0.6],[0.74,0.8],[0.58,0.78],[0.64,0.68],[0.82,0.82]]] },
+      { char: 'ね', strokes: [[[0.3,0.16],[0.3,0.86]], [[0.18,0.36],[0.4,0.34],[0.2,0.62],[0.56,0.38],[0.74,0.54],[0.72,0.78],[0.56,0.82],[0.54,0.7],[0.72,0.7],[0.84,0.82]]] },
+      { char: 'の', strokes: [[[0.52,0.28],[0.48,0.58],[0.32,0.76],[0.2,0.64],[0.28,0.38],[0.54,0.26],[0.78,0.4],[0.8,0.68],[0.58,0.86]]] },
+      { char: 'は', strokes: [[[0.24,0.2],[0.22,0.56],[0.28,0.82]], [[0.46,0.36],[0.78,0.34]], [[0.64,0.18],[0.64,0.76],[0.48,0.82],[0.46,0.7],[0.66,0.7],[0.8,0.8]]] },
+      { char: 'ひ', strokes: [[[0.22,0.32],[0.42,0.28],[0.32,0.62],[0.42,0.8],[0.64,0.76],[0.72,0.52],[0.64,0.28],[0.82,0.58]]] },
+      { char: 'ふ', strokes: [[[0.44,0.16],[0.56,0.24]], [[0.46,0.38],[0.56,0.56],[0.48,0.78],[0.38,0.74]], [[0.24,0.58],[0.18,0.74]], [[0.72,0.54],[0.84,0.72]]] },
+      { char: 'へ', strokes: [[[0.18,0.58],[0.4,0.36],[0.64,0.58],[0.84,0.72]]] },
+      { char: 'ほ', strokes: [[[0.22,0.2],[0.2,0.56],[0.26,0.82]], [[0.44,0.28],[0.78,0.26]], [[0.44,0.48],[0.78,0.46]], [[0.62,0.28],[0.62,0.78],[0.46,0.84],[0.44,0.72],[0.64,0.72],[0.8,0.82]]] },
+      { char: 'ま', strokes: [[[0.24,0.28],[0.76,0.26]], [[0.26,0.48],[0.74,0.46]], [[0.52,0.16],[0.52,0.78],[0.36,0.84],[0.34,0.72],[0.56,0.72],[0.76,0.82]]] },
+      { char: 'み', strokes: [[[0.26,0.26],[0.52,0.24],[0.42,0.68],[0.24,0.76],[0.22,0.62],[0.48,0.56],[0.78,0.68]], [[0.74,0.46],[0.66,0.74],[0.54,0.86]]] },
+      { char: 'む', strokes: [[[0.2,0.32],[0.58,0.28]], [[0.4,0.16],[0.4,0.56],[0.28,0.62],[0.28,0.48],[0.4,0.48],[0.4,0.76],[0.56,0.84],[0.78,0.8],[0.8,0.64]], [[0.68,0.26],[0.8,0.38]]] },
+      { char: 'め', strokes: [[[0.26,0.24],[0.34,0.58],[0.46,0.78]], [[0.58,0.2],[0.52,0.58],[0.36,0.8],[0.22,0.74],[0.32,0.52],[0.62,0.44],[0.8,0.6],[0.74,0.84]]] },
+      { char: 'も', strokes: [[[0.44,0.16],[0.4,0.68],[0.5,0.82],[0.72,0.8],[0.78,0.62]], [[0.24,0.34],[0.66,0.32]], [[0.24,0.54],[0.66,0.52]]] },
+      { char: 'や', strokes: [[[0.2,0.48],[0.58,0.32],[0.78,0.42],[0.74,0.58],[0.58,0.62]], [[0.52,0.18],[0.62,0.34]], [[0.34,0.24],[0.48,0.62],[0.56,0.86]]] },
+      { char: 'ゆ', strokes: [[[0.26,0.24],[0.26,0.74],[0.42,0.46],[0.68,0.4],[0.8,0.56],[0.72,0.74],[0.48,0.76]], [[0.54,0.18],[0.54,0.64],[0.44,0.86]]] },
+      { char: 'よ', strokes: [[[0.52,0.34],[0.76,0.32]], [[0.5,0.18],[0.5,0.78],[0.32,0.84],[0.3,0.72],[0.52,0.72],[0.76,0.82]]] },
+      { char: 'ら', strokes: [[[0.42,0.16],[0.58,0.24]], [[0.34,0.34],[0.32,0.6],[0.56,0.5],[0.74,0.6],[0.7,0.78],[0.44,0.88]]] },
+      { char: 'り', strokes: [[[0.32,0.2],[0.3,0.52],[0.38,0.6]], [[0.66,0.2],[0.68,0.58],[0.52,0.86]]] },
+      { char: 'る', strokes: [[[0.3,0.22],[0.62,0.2],[0.32,0.54],[0.64,0.48],[0.78,0.64],[0.7,0.82],[0.46,0.84],[0.44,0.72],[0.6,0.72],[0.66,0.82]]] },
+      { char: 'れ', strokes: [[[0.32,0.16],[0.32,0.86]], [[0.18,0.38],[0.42,0.34],[0.2,0.64],[0.58,0.36],[0.7,0.56],[0.7,0.78],[0.82,0.82]]] },
+      { char: 'ろ', strokes: [[[0.3,0.22],[0.64,0.2],[0.32,0.54],[0.64,0.48],[0.78,0.64],[0.68,0.82],[0.44,0.88]]] },
+      { char: 'わ', strokes: [[[0.32,0.16],[0.32,0.86]], [[0.18,0.38],[0.42,0.34],[0.2,0.64],[0.58,0.36],[0.78,0.5],[0.76,0.74],[0.54,0.86]]] },
+      { char: 'を', strokes: [[[0.24,0.26],[0.66,0.24]], [[0.44,0.14],[0.34,0.5],[0.52,0.48],[0.64,0.66]], [[0.72,0.46],[0.42,0.62],[0.36,0.78],[0.54,0.84],[0.78,0.82]]] },
+      { char: 'ん', strokes: [[[0.52,0.18],[0.28,0.76],[0.48,0.54],[0.62,0.58],[0.64,0.78],[0.78,0.82]]] },
+      { char: 'ア', strokes: [[[0.22,0.26],[0.78,0.24],[0.56,0.46]], [[0.48,0.4],[0.44,0.66],[0.3,0.86]]] },
+      { char: 'イ', strokes: [[[0.68,0.18],[0.44,0.44],[0.22,0.62]], [[0.5,0.42],[0.5,0.86]]] },
+      { char: 'ウ', strokes: [[[0.5,0.14],[0.5,0.28]], [[0.26,0.32],[0.26,0.5]], [[0.26,0.32],[0.74,0.3],[0.64,0.62],[0.4,0.86]]] },
+      { char: 'エ', strokes: [[[0.26,0.28],[0.74,0.28]], [[0.5,0.28],[0.5,0.76]], [[0.2,0.76],[0.8,0.76]]] },
+      { char: 'オ', strokes: [[[0.2,0.36],[0.8,0.34]], [[0.56,0.16],[0.56,0.86],[0.42,0.78]], [[0.54,0.4],[0.24,0.72]]] },
+      { char: 'カ', strokes: [[[0.22,0.38],[0.74,0.34],[0.7,0.74],[0.56,0.84]], [[0.48,0.18],[0.42,0.56],[0.24,0.84]]] },
+      { char: 'キ', strokes: [[[0.24,0.34],[0.74,0.28]], [[0.2,0.56],[0.78,0.5]], [[0.46,0.16],[0.56,0.86]]] },
+      { char: 'ク', strokes: [[[0.44,0.18],[0.26,0.46]], [[0.42,0.28],[0.72,0.26],[0.56,0.6],[0.3,0.86]]] },
+      { char: 'ケ', strokes: [[[0.42,0.18],[0.24,0.5]], [[0.36,0.36],[0.78,0.34]], [[0.58,0.36],[0.52,0.66],[0.34,0.86]]] },
+      { char: 'コ', strokes: [[[0.26,0.28],[0.72,0.28],[0.72,0.74]], [[0.24,0.74],[0.74,0.74]]] },
+      { char: 'サ', strokes: [[[0.2,0.38],[0.8,0.36]], [[0.36,0.2],[0.36,0.58]], [[0.62,0.18],[0.62,0.56],[0.42,0.84]]] },
+      { char: 'シ', strokes: [[[0.28,0.24],[0.4,0.32]], [[0.22,0.46],[0.34,0.54]], [[0.32,0.82],[0.58,0.64],[0.78,0.34]]] },
+      { char: 'ス', strokes: [[[0.26,0.26],[0.72,0.24],[0.48,0.58],[0.24,0.82]], [[0.54,0.56],[0.78,0.82]]] },
+      { char: 'セ', strokes: [[[0.2,0.44],[0.8,0.36],[0.62,0.58]], [[0.4,0.2],[0.4,0.76],[0.52,0.82],[0.78,0.8]]] },
+      { char: 'ソ', strokes: [[[0.28,0.24],[0.38,0.44]], [[0.72,0.22],[0.56,0.58],[0.34,0.84]]] },
+      { char: 'タ', strokes: [[[0.44,0.18],[0.24,0.48]], [[0.42,0.28],[0.72,0.26],[0.54,0.62],[0.28,0.86]], [[0.36,0.46],[0.54,0.58]]] },
+      { char: 'チ', strokes: [[[0.66,0.2],[0.32,0.28]], [[0.2,0.48],[0.8,0.46]], [[0.52,0.26],[0.5,0.62],[0.34,0.86]]] },
+      { char: 'ツ', strokes: [[[0.24,0.24],[0.32,0.44]], [[0.46,0.2],[0.52,0.4]], [[0.76,0.22],[0.6,0.6],[0.36,0.84]]] },
+      { char: 'テ', strokes: [[[0.28,0.24],[0.72,0.24]], [[0.2,0.44],[0.8,0.44]], [[0.52,0.44],[0.48,0.68],[0.34,0.86]]] },
+      { char: 'ト', strokes: [[[0.42,0.16],[0.42,0.86]], [[0.44,0.44],[0.74,0.6]]] },
+      { char: 'ナ', strokes: [[[0.2,0.4],[0.8,0.38]], [[0.52,0.16],[0.48,0.6],[0.3,0.86]]] },
+      { char: 'ニ', strokes: [[[0.28,0.32],[0.72,0.32]], [[0.2,0.74],[0.8,0.74]]] },
+      { char: 'ヌ', strokes: [[[0.28,0.26],[0.72,0.24],[0.52,0.58],[0.24,0.84]], [[0.36,0.44],[0.76,0.82]]] },
+      { char: 'ネ', strokes: [[[0.46,0.14],[0.54,0.24]], [[0.24,0.34],[0.72,0.32],[0.46,0.56],[0.2,0.72]], [[0.5,0.52],[0.5,0.88]], [[0.54,0.56],[0.78,0.72]]] },
+      { char: 'ノ', strokes: [[[0.68,0.2],[0.52,0.56],[0.28,0.84]]] },
+      { char: 'ハ', strokes: [[[0.38,0.28],[0.28,0.58],[0.18,0.8]], [[0.6,0.28],[0.7,0.58],[0.82,0.8]]] },
+      { char: 'ヒ', strokes: [[[0.32,0.48],[0.72,0.36]], [[0.32,0.2],[0.32,0.74],[0.44,0.82],[0.76,0.8]]] },
+      { char: 'フ', strokes: [[[0.24,0.28],[0.74,0.26],[0.56,0.6],[0.3,0.84]]] },
+      { char: 'ヘ', strokes: [[[0.18,0.58],[0.4,0.36],[0.64,0.58],[0.84,0.72]]] },
+      { char: 'ホ', strokes: [[[0.22,0.36],[0.78,0.36]], [[0.5,0.16],[0.5,0.86]], [[0.34,0.52],[0.2,0.76]], [[0.66,0.52],[0.8,0.76]]] },
+      { char: 'マ', strokes: [[[0.22,0.3],[0.76,0.28],[0.54,0.56]], [[0.42,0.48],[0.64,0.74]]] },
+      { char: 'ミ', strokes: [[[0.3,0.24],[0.68,0.32]], [[0.28,0.5],[0.68,0.58]], [[0.24,0.76],[0.72,0.86]]] },
+      { char: 'ム', strokes: [[[0.52,0.2],[0.26,0.76],[0.74,0.72]], [[0.62,0.56],[0.8,0.82]]] },
+      { char: 'メ', strokes: [[[0.68,0.2],[0.48,0.56],[0.24,0.84]], [[0.34,0.38],[0.72,0.72]]] },
+      { char: 'モ', strokes: [[[0.28,0.28],[0.72,0.28]], [[0.2,0.52],[0.78,0.52]], [[0.48,0.28],[0.48,0.76],[0.6,0.82],[0.76,0.8]]] },
+      { char: 'ヤ', strokes: [[[0.2,0.44],[0.78,0.32],[0.62,0.56]], [[0.42,0.18],[0.56,0.86]]] },
+      { char: 'ユ', strokes: [[[0.28,0.32],[0.68,0.32],[0.64,0.74]], [[0.2,0.76],[0.82,0.76]]] },
+      { char: 'ヨ', strokes: [[[0.26,0.28],[0.72,0.28],[0.72,0.78]], [[0.26,0.52],[0.72,0.52]], [[0.24,0.78],[0.72,0.78]]] },
+      { char: 'ラ', strokes: [[[0.3,0.24],[0.68,0.24]], [[0.22,0.44],[0.76,0.44],[0.6,0.68],[0.36,0.86]]] },
+      { char: 'リ', strokes: [[[0.32,0.22],[0.32,0.58]], [[0.66,0.2],[0.66,0.58],[0.48,0.86]]] },
+      { char: 'ル', strokes: [[[0.34,0.26],[0.32,0.62],[0.2,0.84]], [[0.56,0.2],[0.56,0.8],[0.72,0.72],[0.84,0.56]]] },
+      { char: 'レ', strokes: [[[0.34,0.2],[0.34,0.82],[0.6,0.68],[0.8,0.46]]] },
+      { char: 'ロ', strokes: [[[0.26,0.28],[0.26,0.78]], [[0.26,0.28],[0.74,0.28],[0.74,0.78]], [[0.26,0.78],[0.74,0.78]]] },
+      { char: 'ワ', strokes: [[[0.26,0.28],[0.26,0.54]], [[0.26,0.28],[0.74,0.28],[0.62,0.62],[0.38,0.86]]] },
+      { char: 'ヲ', strokes: [[[0.24,0.26],[0.74,0.26]], [[0.24,0.48],[0.72,0.48]], [[0.72,0.26],[0.62,0.6],[0.38,0.86]]] },
+      { char: 'ン', strokes: [[[0.26,0.28],[0.44,0.42]], [[0.28,0.82],[0.58,0.62],[0.78,0.34]]] },
+      { char: '０', strokes: [[[0.5,0.18],[0.28,0.5],[0.5,0.84],[0.72,0.5],[0.5,0.18]]] },
+      { char: '１', strokes: [[[0.5,0.18],[0.5,0.84]]] },
+      { char: '２', strokes: [[[0.3,0.32],[0.5,0.18],[0.7,0.34],[0.28,0.82],[0.74,0.82]]] },
+      { char: '３', strokes: [[[0.3,0.24],[0.66,0.24],[0.46,0.5],[0.68,0.66],[0.48,0.84],[0.28,0.78]]] },
+      { char: '４', strokes: [[[0.58,0.18],[0.24,0.62],[0.78,0.62]], [[0.58,0.18],[0.58,0.86]]] },
+      { char: '５', strokes: [[[0.68,0.2],[0.32,0.2],[0.3,0.48],[0.66,0.54],[0.66,0.78],[0.32,0.82]]] },
+      { char: '６', strokes: [[[0.62,0.2],[0.32,0.56],[0.34,0.8],[0.64,0.8],[0.64,0.58],[0.34,0.58]]] },
+      { char: '７', strokes: [[[0.26,0.22],[0.72,0.22],[0.44,0.84]]] },
+      { char: '８', strokes: [[[0.5,0.5],[0.32,0.32],[0.5,0.18],[0.68,0.32],[0.32,0.68],[0.5,0.84],[0.68,0.68],[0.5,0.5]]] },
+      { char: '９', strokes: [[[0.66,0.42],[0.46,0.5],[0.32,0.34],[0.5,0.18],[0.68,0.34],[0.58,0.84]]] },
+      { char: 'ー', strokes: [[[0.2,0.5],[0.8,0.5]]] },
+      { char: 'ー', strokes: [[[0.5,0.2],[0.5,0.8]]] },
+      { char: '、', strokes: [[[0.42,0.42],[0.62,0.64]]] },
+      { char: '。', strokes: [[[0.5,0.36],[0.36,0.5],[0.5,0.64],[0.64,0.5],[0.5,0.36]]] }
+    ];
+
+    function resampleStroke(pts, n = 20) {
+      if (!pts || pts.length === 0) return [];
+      if (pts.length === 1) return Array.from({ length: n }, () => ({ x: pts[0].x, y: pts[0].y }));
+
+      let totalLen = 0;
+      for (let i = 1; i < pts.length; i++) {
+        totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      }
+      if (totalLen < 1e-6) {
+        return Array.from({ length: n }, () => ({ x: pts[0].x, y: pts[0].y }));
+      }
+
+      const step = totalLen / (n - 1);
+      const resampled = [{ x: pts[0].x, y: pts[0].y }];
+      let accum = 0;
+      let i = 1;
+
+      while (i < pts.length && resampled.length < n) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        if (accum + d >= step) {
+          const t = (step - accum) / d;
+          const nx = pts[i - 1].x + t * (pts[i].x - pts[i - 1].x);
+          const ny = pts[i - 1].y + t * (pts[i].y - pts[i - 1].y);
+          resampled.push({ x: nx, y: ny });
+          pts.splice(i, 0, { x: nx, y: ny });
+          accum = 0;
+          i++;
+        } else {
+          accum += d;
+          i++;
+        }
+      }
+      while (resampled.length < n) {
+        resampled.push({ x: pts[pts.length - 1].x, y: pts[pts.length - 1].y });
+      }
+      return resampled;
+    }
+
+    function normalizeUserStrokes(strokes) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      strokes.forEach(st => st.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }));
+
+      const w = Math.max(maxX - minX, 1);
+      const h = Math.max(maxY - minY, 1);
+
+      return strokes.map(st => {
+        const mapped = st.map(p => ({
+          x: w > 24 ? 0.15 + ((p.x - minX) / w) * 0.70 : 0.50,
+          y: h > 24 ? 0.14 + ((p.y - minY) / h) * 0.74 : 0.50
+        }));
+        return resampleStroke(mapped, 20);
+      });
+    }
+
+    function computeStrokeDistance(s1, s2) {
+      const n = s1.length;
+      const m = s2.length;
+      const dp = Array.from({ length: n + 1 }, () => new Float32Array(m + 1).fill(Infinity));
+      dp[0][0] = 0;
+
+      for (let i = 1; i <= n; i++) {
+        for (let j = 1; j <= m; j++) {
+          const cost = Math.hypot(s1[i - 1].x - s2[j - 1].x, s1[i - 1].y - s2[j - 1].y);
+          dp[i][j] = cost + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+        }
+      }
+      const dtwAvg = dp[n][m] / (n + m);
+      const startDist = Math.hypot(s1[0].x - s2[0].x, s1[0].y - s2[0].y);
+      const endDist = Math.hypot(s1[n - 1].x - s2[m - 1].x, s1[n - 1].y - s2[m - 1].y);
+      return dtwAvg * 1.4 + startDist * 0.35 + endDist * 0.35;
+    }
+
+    function recognizeHandwritingStrokes(strokes) {
+      if (!strokes || strokes.length === 0) return [];
+      const userNorm = normalizeUserStrokes(strokes);
+      const uCount = userNorm.length;
+
+      const bestByChar = new Map();
+
+      CHAR_STROKE_TEMPLATES.forEach(tmpl => {
+        const tCount = tmpl.strokes.length;
+        if (Math.abs(uCount - tCount) > 1) return;
+
+        const tmplNorm = tmpl.strokes.map(st =>
+          resampleStroke(st.map(([x, y]) => ({ x, y })), 20)
+        );
+
+        let score = 0;
+        if (uCount === tCount) {
+          for (let i = 0; i < uCount; i++) {
+            score += computeStrokeDistance(userNorm[i], tmplNorm[i]);
+          }
+          score /= uCount;
+        } else {
+          const minC = Math.min(uCount, tCount);
+          for (let i = 0; i < minC; i++) {
+            score += computeStrokeDistance(userNorm[i], tmplNorm[i]);
+          }
+          score = (score / minC) + 0.16;
+        }
+
+        const prev = bestByChar.get(tmpl.char);
+        if (prev === undefined || score < prev) {
+          bestByChar.set(tmpl.char, score);
+        }
+      });
+
+      return Array.from(bestByChar.entries())
+        .sort((a, b) => a[1] - b[1])
+        .slice(0, 6)
+        .map(entry => entry[0]);
+    }
+
+    function setupHandwritingCanvas() {
+      const canvas = document.getElementById('hw-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.max(rect.width, 160);
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.scale(dpr, dpr);
+
+      function redrawCanvas() {
+        ctx.clearRect(0, 0, size, size);
+        ctx.save();
+        ctx.strokeStyle = '#fcd34d';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(size / 2, 8);
+        ctx.lineTo(size / 2, size - 8);
+        ctx.moveTo(8, size / 2);
+        ctx.lineTo(size - 8, size / 2);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = '#292524';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const all = [...hwStrokes, hwCurrentStroke];
+        all.forEach(st => {
+          if (st.length === 0) return;
+          ctx.beginPath();
+          ctx.moveTo(st[0].x, st[0].y);
+          for (let i = 1; i < st.length; i++) {
+            ctx.lineTo(st[i].x, st[i].y);
+          }
+          ctx.stroke();
+        });
+      }
+
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - r.left,
+          y: clientY - r.top
+        };
+      }
+
+      function startDraw(e) {
+        e.preventDefault();
+        hwIsDrawing = true;
+        hwCurrentStroke = [getPos(e)];
+        redrawCanvas();
+      }
+
+      function moveDraw(e) {
+        if (!hwIsDrawing) return;
+        e.preventDefault();
+        hwCurrentStroke.push(getPos(e));
+        redrawCanvas();
+      }
+
+      function endDraw(e) {
+        if (!hwIsDrawing) return;
+        e.preventDefault();
+        hwIsDrawing = false;
+        if (hwCurrentStroke.length > 0) {
+          hwStrokes.push(hwCurrentStroke);
+          hwCurrentStroke = [];
+          redrawCanvas();
+          updateHandwritingCandidates();
+        }
+      }
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', moveDraw, { passive: false });
+      canvas.addEventListener('touchend', endDraw, { passive: false });
+
+      redrawCanvas();
+
+      const clearBtn = document.getElementById('hw-clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          hwStrokes = [];
+          hwCurrentStroke = [];
+          redrawCanvas();
+          updateHandwritingCandidates();
+        });
+      }
+    }
+
+    function updateHandwritingCandidates() {
+      const box = document.getElementById('hw-candidates');
+      if (!box) return;
+      const cands = recognizeHandwritingStrokes(hwStrokes);
+      if (cands.length === 0) {
+        box.innerHTML = `<span class="text-xs text-stone-400 font-bold">ひだりの わくに ゆびで 1もじ かいてね</span>`;
+        return;
+      }
+      box.innerHTML = cands.map(ch => `
+        <button type="button" data-cand="${ch}"
+          class="hw-cand-btn kid-btn bg-amber-100 hover:bg-amber-300 text-stone-900 font-black text-xl sm:text-2xl w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border-2 border-amber-400 flex items-center justify-center cursor-pointer">
+          ${ch}
+        </button>
+      `).join('');
+
+      box.querySelectorAll('.hw-cand-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appendTextToActiveField(btn.dataset.cand);
+          hwStrokes = [];
+          hwCurrentStroke = [];
+          const clearBtn = document.getElementById('hw-clear-btn');
+          if (clearBtn) clearBtn.click();
+        });
+      });
+    }
+
+    // --- 50音キーボードデータ ---
+    const HIRAGANA_COLS = [
+      ['あ','い','う','え','お'],
+      ['か','き','く','け','こ'],
+      ['さ','し','す','せ','そ'],
+      ['た','ち','つ','て','と'],
+      ['な','に','ぬ','ね','の'],
+      ['は','ひ','ふ','へ','ほ'],
+      ['ま','み','む','め','も'],
+      ['や','','ゆ','','よ'],
+      ['ら','り','る','れ','ろ'],
+      ['わ','','を','','ん']
+    ];
+
+    const KATAKANA_COLS = [
+      ['ア','イ','ウ','エ','オ'],
+      ['カ','キ','ク','ケ','コ'],
+      ['サ','シ','ス','セ','ソ'],
+      ['タ','チ','ツ','テ','ト'],
+      ['ナ','ニ','ヌ','ネ','ノ'],
+      ['ハ','ヒ','フ','ヘ','ホ'],
+      ['マ','ミ','ム','メ','モ'],
+      ['ヤ','','ユ','','ヨ'],
+      ['ラ','リ','ル','レ','ロ'],
+      ['ワ','','ヲ','','ン']
+    ];
+
+    const SYMBOL_BUTTONS = [
+      '1','2','3','4','5',
+      '6','7','8','9','0',
+      '、','。','！','？','ー',
+      '「','」','（','）','　'
+    ];
+
+    function renderUniversalInputPad() {
+      document.querySelectorAll('.input-mode-tab').forEach(tab => {
+        const isSelected = tab.dataset.mode === state.inputMode;
+        if (isSelected) {
+          tab.className = 'input-mode-tab kid-btn py-2.5 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer bg-amber-400 border-amber-600 text-amber-950';
+        } else {
+          tab.className = 'input-mode-tab kid-btn py-2.5 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer bg-white border-amber-300 text-stone-700 hover:bg-amber-100';
+        }
+      });
+
+      const body = document.getElementById('input-mode-body');
+      if (!body) return;
+
+      if (state.inputMode === 'voice') {
+        body.innerHTML = `
+          <div class="flex flex-col items-center gap-3 py-2">
+            <button id="voice-rec-btn" type="button"
+              class="kid-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-6 py-4 rounded-full text-base sm:text-lg flex items-center gap-2.5 shadow-md cursor-pointer">
+              <span class="text-2xl">🎤</span>
+              <span>おして おはなしする</span>
+            </button>
+            <p id="voice-rec-status" class="text-xs sm:text-sm font-bold text-stone-600 text-center">
+              ボタンを押してから、ゆっくり はなしてね！
+            </p>
+            <div class="flex flex-wrap justify-center gap-2 w-full pt-1 border-t border-amber-100">
+              <button type="button" data-quick-str="、" class="voice-quick-btn kid-btn bg-amber-50 hover:bg-amber-100 text-stone-800 font-black px-4 py-2 rounded-xl border border-amber-300 text-base cursor-pointer">、</button>
+              <button type="button" data-quick-str="。" class="voice-quick-btn kid-btn bg-amber-50 hover:bg-amber-100 text-stone-800 font-black px-4 py-2 rounded-xl border border-amber-300 text-base cursor-pointer">。</button>
+              <button type="button" data-quick-str="！" class="voice-quick-btn kid-btn bg-amber-50 hover:bg-amber-100 text-stone-800 font-black px-4 py-2 rounded-xl border border-amber-300 text-base cursor-pointer">！</button>
+              <button id="voice-bs-btn" type="button" class="kid-btn bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold px-3 py-2 rounded-xl border border-rose-300 text-xs sm:text-sm cursor-pointer">⌫ 1もじ けす</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('voice-rec-btn').addEventListener('click', toggleSpeechRecognition);
+        document.getElementById('voice-bs-btn').addEventListener('click', backspaceActiveField);
+        body.querySelectorAll('.voice-quick-btn').forEach(b => {
+          b.addEventListener('click', () => appendTextToActiveField(b.dataset.quickStr));
+        });
+      }
+      else if (state.inputMode === 'handwriting') {
+        hwStrokes = [];
+        hwCurrentStroke = [];
+        body.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <canvas id="hw-canvas" class="w-40 h-40 sm:w-44 sm:h-44 bg-amber-50/50 border-3 border-amber-400 rounded-2xl touch-none cursor-crosshair shadow-inner"></canvas>
+              <button id="hw-clear-btn" type="button"
+                class="kid-btn w-full bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold py-1.5 px-3 rounded-xl text-xs cursor-pointer">
+                🔄 けして かきなおす
+              </button>
+            </div>
+            <div class="flex-1 flex flex-col gap-2 w-full">
+              <div class="text-xs font-extrabold text-amber-900">
+                👇 かけた じを えらんでね（おすと はいるよ）：
+              </div>
+              <div id="hw-candidates" class="min-h-[3.5rem] bg-stone-50 rounded-2xl border border-stone-200 p-2 flex flex-wrap items-center justify-center gap-1.5">
+              </div>
+              <div class="grid grid-cols-3 gap-1 pt-0.5">
+                <button type="button" data-tf="dakuten" class="hw-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-1.5 rounded-xl border border-sky-300 text-xs cursor-pointer">゛てんてん</button>
+                <button type="button" data-tf="handakuten" class="hw-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-1.5 rounded-xl border border-sky-300 text-xs cursor-pointer">゜まる</button>
+                <button type="button" data-tf="small" class="hw-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-1.5 rounded-xl border border-sky-300 text-xs cursor-pointer">っゃゅょ</button>
+              </div>
+              <div class="flex gap-1.5 pt-0.5">
+                <button type="button" data-hw-quick="、" class="hw-q-btn kid-btn bg-amber-50 hover:bg-amber-100 text-stone-800 font-black px-3 py-1.5 rounded-xl border border-amber-300 text-sm cursor-pointer">、</button>
+                <button type="button" data-hw-quick="。" class="hw-q-btn kid-btn bg-amber-50 hover:bg-amber-100 text-stone-800 font-black px-3 py-1.5 rounded-xl border border-amber-300 text-sm cursor-pointer">。</button>
+                <button id="hw-bs-btn" type="button" class="kid-btn flex-1 bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold py-1.5 px-2 rounded-xl border border-rose-300 text-xs cursor-pointer">⌫ 1もじ けす</button>
+              </div>
+            </div>
+          </div>
+        `;
+        setupHandwritingCanvas();
+        updateHandwritingCandidates();
+        document.getElementById('hw-bs-btn').addEventListener('click', backspaceActiveField);
+        body.querySelectorAll('.hw-q-btn').forEach(b => {
+          b.addEventListener('click', () => appendTextToActiveField(b.dataset.hwQuick));
+        });
+        body.querySelectorAll('.hw-tf-btn').forEach(b => {
+          b.addEventListener('click', () => transformLastCharInActiveField(b.dataset.tf));
+        });
+      }
+      else if (state.inputMode === 'gojuon') {
+        const subTabs = [
+          { id: 'hiragana', label: 'ひらがな' },
+          { id: 'katakana', label: 'カタカナ' },
+          { id: 'symbols', label: 'すうじ・きごう' }
+        ];
+
+        let gridHtml = '';
+        if (state.gojuonTab === 'hiragana' || state.gojuonTab === 'katakana') {
+          const cols = state.gojuonTab === 'hiragana' ? HIRAGANA_COLS : KATAKANA_COLS;
+          gridHtml = `
+            <div class="gojuon-grid">
+              ${cols.map(col => `
+                <div class="gojuon-col">
+                  ${col.map(ch => ch ? `
+                    <button type="button" data-key="${ch}"
+                      class="gojuon-key kid-btn bg-amber-50 hover:bg-amber-200 text-stone-900 font-black py-1.5 sm:py-2 rounded-xl border border-amber-300 text-sm sm:text-base cursor-pointer">
+                      ${ch}
+                    </button>
+                  ` : `<div></div>`).join('')}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          gridHtml = `
+            <div class="grid grid-cols-5 gap-1.5">
+              ${SYMBOL_BUTTONS.map(ch => `
+                <button type="button" data-key="${ch}"
+                  class="gojuon-key kid-btn bg-sky-50 hover:bg-sky-200 text-stone-900 font-black py-2 rounded-xl border border-sky-300 text-base cursor-pointer">
+                  ${ch === '　' ? 'スペース' : ch}
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="flex flex-col gap-2">
+            <div class="flex gap-1.5">
+              ${subTabs.map(t => `
+                <button type="button" data-subtab="${t.id}"
+                  class="gojuon-subtab flex-1 py-1.5 rounded-xl font-extrabold text-xs cursor-pointer ${
+                    state.gojuonTab === t.id
+                      ? 'bg-emerald-500 text-white shadow-sm'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }">
+                  ${t.label}
+                </button>
+              `).join('')}
+            </div>
+
+            ${gridHtml}
+
+            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-amber-100">
+              <button type="button" data-transform="dakuten"
+                class="gojuon-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-2 rounded-xl border border-sky-300 text-xs sm:text-sm cursor-pointer">
+                ゛(てんてん)
+              </button>
+              <button type="button" data-transform="handakuten"
+                class="gojuon-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-2 rounded-xl border border-sky-300 text-xs sm:text-sm cursor-pointer">
+                ゜(まる)
+              </button>
+              <button type="button" data-transform="small"
+                class="gojuon-tf-btn kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-black py-2 rounded-xl border border-sky-300 text-xs sm:text-sm cursor-pointer">
+                ゃゅょっ
+              </button>
+              <button id="gojuon-bs-btn" type="button"
+                class="kid-btn bg-rose-100 hover:bg-rose-200 text-rose-950 font-black py-2 rounded-xl border border-rose-300 text-xs sm:text-sm cursor-pointer">
+                ⌫ けす
+              </button>
+            </div>
+          </div>
+        `;
+
+        body.querySelectorAll('.gojuon-subtab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.gojuonTab = btn.dataset.subtab;
+            renderUniversalInputPad();
+          });
+        });
+
+        body.querySelectorAll('.gojuon-key').forEach(btn => {
+          btn.addEventListener('click', () => {
+            appendTextToActiveField(btn.dataset.key);
+          });
+        });
+
+        body.querySelectorAll('.gojuon-tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            transformLastCharInActiveField(btn.dataset.transform);
+          });
+        });
+
+        document.getElementById('gojuon-bs-btn').addEventListener('click', backspaceActiveField);
+      }
+    }
+
+    // ==========================================
+    // 4. 日記文章の組み立て・文字カウントロジック
+    // ==========================================
+    function ensureMaru(str) {
+      const trimmed = (str || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.endsWith('。') || trimmed.endsWith('！') || trimmed.endsWith('？')) {
+        return trimmed;
+      }
+      return trimmed + '。';
+    }
+
+    function buildDiaryBodyText() {
+      if (state.isManualEdited) {
+        return state.manualBodyText;
+      }
+
+      const lines = [];
+      let line1 = '';
+
+      const w = state.whenText.trim();
+      const loc = state.whereText.trim();
+      const act = state.whatText.trim();
+
+      if (w && loc && act) {
+        const wPart = w.endsWith('、') ? w : w + '、';
+        line1 += wPart + loc + ensureMaru(act);
+      } else if (w && act) {
+        const wPart = w.endsWith('、') ? w : w + '、';
+        line1 += wPart + ensureMaru(act);
+      } else if (loc && act) {
+        line1 += loc + ensureMaru(act);
+      } else if (act) {
+        line1 += ensureMaru(act);
+      } else if (w && loc) {
+        const wPart = w.endsWith('、') ? w : w + '、';
+        line1 += wPart + loc;
+      } else if (w) {
+        line1 += w.endsWith('、') ? w : w + '、';
+      } else if (loc) {
+        line1 += loc;
+      }
+
+      const feel = state.feelingText.trim();
+      if (feel) {
+        // 複数の気持ちがつながっている場合も、それぞれの文末に「。」を整える
+        const feelSentences = feel.split('。').map(s => s.trim()).filter(Boolean);
+        line1 += feelSentences.map(s => ensureMaru(s)).join('');
+      }
+
+      if (state.wasTold === 'yes' && (state.whoTold.trim() || state.whatTold.trim())) {
+        const who = state.whoTold.trim();
+        let said = state.whatTold.trim().replace(/^「|」$/g, '');
+
+        // 「おかあさんに」は新しい行にせず、前の文の続きにそのままつなげる
+        if (who) {
+          line1 += who;
+        }
+        if (line1) {
+          lines.push(line1);
+        }
+
+        // 会話文で改行し、会話文だけの行にする
+        if (said) {
+          lines.push(`「${ensureMaru(said)}」`);
+        }
+        lines.push('と、いわれました。');
+
+        const after = state.afterFeeling.trim();
+        if (after) {
+          lines.push(ensureMaru(after));
+        }
+      } else if (line1) {
+        lines.push(line1);
+      }
+
+      // ステップ7：これからどうしたい？
+      const future = state.futureText.trim();
+      if (future) {
+        lines.push(ensureMaru(future));
+      }
+
+      return lines.join('\n');
+    }
+
+    function countKanjiAndKatakana(text) {
+      let kanjiCount = 0;
+      let katakanaCount = 0;
+      for (const ch of text) {
+        if (/[\u4E00-\u9FFF]/.test(ch)) {
+          kanjiCount++;
+        } else if (/[\u30A1-\u30F6]/.test(ch)) {
+          katakanaCount++;
+        }
+      }
+      return { kanjiCount, katakanaCount };
+    }
+
+    // ==========================================
+    // 5. 原稿用紙マス目配置エンジン（縦書き組版）
+    // ==========================================
+    const PUNCTUATION_CHARS = new Set(['、', '。', '，', '．']);
+    const CLOSE_BRACKET_CHARS = new Set(['」', '）', '』', '】']);
+    const SMALL_KANA_CHARS = new Set(['っ', 'ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'ッ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ']);
+    const ROTATE_CHARS = new Set(['ー', '（', '「', '『', '【', '〜', '…']);
+
+    function layoutCharsToGrid(dateStr, bodyText) {
+      const TOTAL_COLS = 15;
+      const TOTAL_ROWS = 10;
+      const grid = Array.from({ length: TOTAL_COLS }, () => Array(TOTAL_ROWS).fill(''));
+
+      const dateChars = Array.from(dateStr || '');
+      for (let r = 0; r < Math.min(dateChars.length, TOTAL_ROWS); r++) {
+        grid[0][r] = dateChars[r];
+      }
+
+      let col = 1;
+      let row = 1;
+      const layoutText = bodyText.replace(/[ 　]+/g, '');
+      const chars = Array.from(layoutText || '');
+
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+
+        if (ch === '\n') {
+          if (!(row === 1 && col === 1) && row !== 0) {
+            col++;
+          }
+          const remaining = chars.slice(i + 1).join('');
+          if (remaining.startsWith('「') || remaining.startsWith('と、いわれました')) {
+            row = 0;
+          } else {
+            row = 1;
+          }
+          continue;
+        }
+
+        // 1. 「。」と「」」が連続するときは同じ1マスに「。」(右上)＋「」」(左上)で配置
+        if (PUNCTUATION_CHARS.has(ch) && i + 1 < chars.length && CLOSE_BRACKET_CHARS.has(chars[i + 1])) {
+          const combo = ch + chars[i + 1]; // 例: '。」'
+          if (row === 0 && col > 1) {
+            // 行頭禁則処理：前の列の最後のマスに文字が入っていれば合体、なければそのまま配置
+            const prevCell = grid[col - 1][TOTAL_ROWS - 1];
+            if (prevCell && prevCell.length === 1 && !PUNCTUATION_CHARS.has(prevCell) && !CLOSE_BRACKET_CHARS.has(prevCell)) {
+              grid[col - 1][TOTAL_ROWS - 1] = prevCell + combo;
+              i++;
+              continue;
+            }
+          }
+          if (col >= TOTAL_COLS) break;
+          grid[col][row] = combo;
+          row++;
+          if (row >= TOTAL_ROWS) {
+            col++;
+            row = 0;
+          }
+          i++; // 次の「」」も処理済み
+          continue;
+        }
+
+        // 2. 行頭（row === 0）に句読点や閉じ括弧が来た場合は前の列の最終マスに入れる
+        if ((PUNCTUATION_CHARS.has(ch) || CLOSE_BRACKET_CHARS.has(ch)) && row === 0 && col > 1) {
+          const prevCell = grid[col - 1][TOTAL_ROWS - 1];
+          if (prevCell) {
+            grid[col - 1][TOTAL_ROWS - 1] = prevCell + ch;
+            continue;
+          }
+        }
+
+        if (col >= TOTAL_COLS) {
+          break;
+        }
+
+        grid[col][row] = ch;
+        row++;
+        if (row >= TOTAL_ROWS) {
+          col++;
+          row = 0;
+        }
+      }
+
+      return grid;
+    }
+
+    function createCellCharHTML(cellVal) {
+      if (!cellVal) return '';
+
+      // 1マスに複数記号（例：「。」＋「」」や、文字＋「。」＋「」」）が入っている場合
+      if (cellVal.length >= 2) {
+        let html = '';
+        for (const ch of Array.from(cellVal)) {
+          if (PUNCTUATION_CHARS.has(ch)) {
+            html += `<span class="char-punct text-sm sm:text-lg md:text-xl font-bold text-stone-900">${escapeHtml(ch)}</span>`;
+          } else if (CLOSE_BRACKET_CHARS.has(ch)) {
+            html += `<span class="char-close-bracket text-sm sm:text-lg md:text-xl font-bold text-stone-900">${escapeHtml(ch)}</span>`;
+          } else {
+            html += `<span class="text-base sm:text-xl md:text-2xl font-medium text-stone-900">${escapeHtml(ch)}</span>`;
+          }
+        }
+        return html;
+      }
+
+      const ch = cellVal;
+      if (PUNCTUATION_CHARS.has(ch)) {
+        return `<span class="char-punct text-base sm:text-xl md:text-2xl font-bold text-stone-900">${escapeHtml(ch)}</span>`;
+      }
+      if (CLOSE_BRACKET_CHARS.has(ch)) {
+        return `<span class="char-close-bracket text-base sm:text-xl md:text-2xl font-bold text-stone-900">${escapeHtml(ch)}</span>`;
+      }
+      if (SMALL_KANA_CHARS.has(ch)) {
+        return `<span class="char-small text-base sm:text-xl md:text-2xl font-medium text-stone-900">${escapeHtml(ch)}</span>`;
+      }
+      if (ROTATE_CHARS.has(ch)) {
+        return `<span class="char-rotate text-base sm:text-xl md:text-2xl font-medium text-stone-900">${escapeHtml(ch)}</span>`;
+      }
+      return `<span class="text-base sm:text-xl md:text-2xl font-medium text-stone-900">${escapeHtml(ch)}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderGenkouPaper() {
+      document.getElementById('paper-number').textContent = state.studentNumber;
+      document.getElementById('paper-name').textContent = state.studentName;
+
+      const bodyText = buildDiaryBodyText();
+      const gridData = layoutCharsToGrid(state.dateVerticalStr, bodyText);
+      const gridContainer = document.getElementById('genkou-grid');
+      gridContainer.innerHTML = '';
+
+      for (let c = 0; c < 15; c++) {
+        const colDiv = document.createElement('div');
+        colDiv.className = 'genkou-col';
+
+        for (let r = 0; r < 10; r++) {
+          const cellDiv = document.createElement('div');
+          cellDiv.className = 'genkou-cell';
+          if (c === 0 && gridData[c][r]) {
+            cellDiv.classList.add('bg-amber-50/40');
+          }
+          cellDiv.innerHTML = createCellCharHTML(gridData[c][r]);
+          colDiv.appendChild(cellDiv);
+        }
+        gridContainer.appendChild(colDiv);
+      }
+
+      const { kanjiCount, katakanaCount } = countKanjiAndKatakana(bodyText);
+      const displayKanji = state.kanjiCountOverride !== null ? state.kanjiCountOverride : (kanjiCount > 0 ? kanjiCount : '　');
+      const displayKatakana = state.katakanaCountOverride !== null ? state.katakanaCountOverride : (katakanaCount > 0 ? katakanaCount : '　');
+
+      const summaryCol = document.createElement('div');
+      summaryCol.className = 'genkou-summary-col text-[10px] sm:text-xs md:text-sm text-stone-800 select-none';
+      summaryCol.innerHTML = `
+        <div class="tategaki tracking-widest leading-tight text-center">
+          つかったかん字（<span class="font-bold text-amber-800">${displayKanji}</span>）
+        </div>
+        <div class="tategaki tracking-widest leading-tight text-center">
+          つかったカタカナのことば（<span class="font-bold text-sky-800">${displayKatakana}</span>）
+        </div>
+      `;
+      gridContainer.appendChild(summaryCol);
+
+      const pureLength = bodyText.replace(/\n/g, '').length;
+      document.getElementById('char-count-info').textContent =
+        `いま ${pureLength}もじ かいたよ（あと ${Math.max(0, 130 - pureLength)}もじくらい はいるよ）`;
+    }
+
+    // ==========================================
+    // 6. フクロウ先生アニメーション＆ステップUI描画
+    // ==========================================
+    function triggerOwlAnimation(type = 'nod') {
+      const owl = document.getElementById('owl-character');
+      owl.classList.remove('owl-nod', 'owl-happy');
+      void owl.offsetWidth;
+      if (type === 'happy') {
+        owl.classList.add('owl-happy');
+      } else {
+        owl.classList.add('owl-nod');
+      }
+    }
+
+    function renderStepUI() {
+      const step = STEPS[state.currentStep];
+      document.getElementById('step-indicator-text').textContent =
+        `ステップ ${state.currentStep + 1} / ${STEPS.length}：${step.label}`;
+      document.getElementById('owl-message').textContent = step.owlText;
+
+      const dotsContainer = document.getElementById('step-dots');
+      dotsContainer.innerHTML = '';
+      STEPS.forEach((s, idx) => {
+        const dot = document.createElement('span');
+        dot.className = `w-2.5 h-2.5 rounded-full transition-all ${
+          idx === state.currentStep
+            ? 'bg-amber-500 scale-125'
+            : idx < state.currentStep
+            ? 'bg-emerald-400'
+            : 'bg-amber-200'
+        }`;
+        dotsContainer.appendChild(dot);
+      });
+
+      const prevBtn = document.getElementById('prev-step-btn');
+      const nextBtn = document.getElementById('next-step-btn');
+      prevBtn.disabled = state.currentStep === 0;
+
+      if (state.currentStep === 8) {
+        nextBtn.classList.add('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = 'つぎへ すすむ →';
+        nextBtn.className = 'kid-btn flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-6 py-3 rounded-2xl text-lg sm:text-xl cursor-pointer';
+      }
+
+      const container = document.getElementById('step-content');
+      container.innerHTML = '';
+
+      // --- ステップ0：じゅんび（ばんごう・おなまえ・ひづけ） ---
+      if (state.currentStep === 0) {
+        const monthOptions = Array.from({ length: 12 }, (_, i) => i + 1)
+          .map(m => `<option value="${m}" ${state.dateMonth === m ? 'selected' : ''}>${m}がつ</option>`)
+          .join('');
+        const dayOptions = Array.from({ length: 31 }, (_, i) => i + 1)
+          .map(d => `<option value="${d}" ${state.dateDay === d ? 'selected' : ''}>${d}にち</option>`)
+          .join('');
+        const weekdayOptions = WEEKDAYS_KANJI
+          .map(w => `<option value="${w}" ${state.dateWeekday === w ? 'selected' : ''}>${w}ようび</option>`)
+          .join('');
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs sm:text-sm font-extrabold text-stone-700 mb-1">じぶんの ばんごう</label>
+              <input id="input-number" data-field-target="studentNumber" type="text" maxlength="4" value="${escapeHtml(state.studentNumber)}"
+                placeholder="れい：12"
+                class="w-full p-2.5 rounded-2xl border-2 border-amber-300 text-base font-bold bg-amber-50/40 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs sm:text-sm font-extrabold text-stone-700 mb-1">おなまえ</label>
+              <input id="input-name" data-field-target="studentName" type="text" maxlength="12" value="${escapeHtml(state.studentName)}"
+                placeholder="タップして したのパッドで かこう"
+                class="w-full p-2.5 rounded-2xl border-2 border-amber-300 text-base font-bold bg-amber-50/40 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="bg-sky-50 p-3 rounded-2xl border-2 border-sky-200 flex flex-col gap-2">
+            <label class="block text-xs sm:text-sm font-extrabold text-sky-900">
+              📅 にっきの ひづけ（なんがつ・なんにち・なんようび を えらんでね）
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="select-month"
+                class="p-2.5 rounded-xl border-2 border-sky-300 text-base sm:text-lg font-black bg-white text-sky-950 cursor-pointer">
+                ${monthOptions}
+              </select>
+              <select id="select-day"
+                class="p-2.5 rounded-xl border-2 border-sky-300 text-base sm:text-lg font-black bg-white text-sky-950 cursor-pointer">
+                ${dayOptions}
+              </select>
+              <select id="select-weekday"
+                class="p-2.5 rounded-xl border-2 border-sky-300 text-base sm:text-lg font-black bg-white text-sky-950 cursor-pointer">
+                ${weekdayOptions}
+              </select>
+            </div>
+            <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-sky-200">
+              <span class="text-xs font-bold text-stone-600">１ぎょうめに こう はいるよ：</span>
+              <span class="font-black text-sky-950 text-base sm:text-lg genkou-font">
+                ${escapeHtml(state.dateVerticalStr)}
+              </span>
+            </div>
+          </div>
+        `;
+
+        const numEl = document.getElementById('input-number');
+        const nameEl = document.getElementById('input-name');
+        numEl.addEventListener('focus', () => setActiveField('studentNumber'));
+        numEl.addEventListener('click', () => setActiveField('studentNumber'));
+        numEl.addEventListener('input', (e) => {
+          state.studentNumber = e.target.value;
+          renderGenkouPaper();
+        });
+
+        nameEl.addEventListener('focus', () => setActiveField('studentName'));
+        nameEl.addEventListener('click', () => setActiveField('studentName'));
+        nameEl.addEventListener('input', (e) => {
+          state.studentName = e.target.value;
+          renderGenkouPaper();
+        });
+
+        document.getElementById('select-month').addEventListener('change', (e) => {
+          state.dateMonth = parseInt(e.target.value, 10);
+          updateVerticalDateString();
+          renderStepUI();
+          renderGenkouPaper();
+          triggerOwlAnimation('nod');
+        });
+
+        document.getElementById('select-day').addEventListener('change', (e) => {
+          state.dateDay = parseInt(e.target.value, 10);
+          updateVerticalDateString();
+          renderStepUI();
+          renderGenkouPaper();
+          triggerOwlAnimation('nod');
+        });
+
+        document.getElementById('select-weekday').addEventListener('change', (e) => {
+          state.dateWeekday = e.target.value;
+          updateVerticalDateString();
+          renderStepUI();
+          renderGenkouPaper();
+          triggerOwlAnimation('nod');
+        });
+      }
+
+      // --- ステップ1：いつのことをかく？（複数ボタン組み合わせ対応） ---
+      else if (state.currentStep === 1) {
+        const dayChips = ['きょう', 'きのう', 'おととい', 'にちようび', 'どようび'];
+        const timeChips = ['あさ', 'ひるやすみに', 'やすみじかんに', 'ほうかごに', 'よるに'];
+        container.innerHTML = `
+          <div class="flex flex-col gap-2.5">
+            <div class="bg-amber-50/80 p-3 rounded-2xl border-2 border-amber-200 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs sm:text-sm font-extrabold text-amber-900">
+                  👇 いくつでも くみあわせて おせるよ！（れい：「きょう」＋「やすみじかんに」）
+                </p>
+                <button id="clear-when-btn" type="button"
+                  class="kid-btn bg-white hover:bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-xl border border-rose-300 text-xs cursor-pointer">
+                  🔄 ぜんぶ けす
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${dayChips.map(c => `
+                  <button type="button" data-when-chip="${c}" data-chip-type="day"
+                    class="when-combo-chip kid-btn bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3 py-1.5 rounded-2xl border-2 border-amber-300 text-xs sm:text-sm cursor-pointer">
+                    ${c}
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${timeChips.map(c => `
+                  <button type="button" data-when-chip="${c}" data-chip-type="time"
+                    class="when-combo-chip kid-btn bg-sky-100 hover:bg-sky-200 text-sky-950 font-bold px-3 py-1.5 rounded-2xl border-2 border-sky-300 text-xs sm:text-sm cursor-pointer">
+                    ${c}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <label for="step-text-input" class="block text-sm font-extrabold text-stone-800 mb-1">
+                いつの ことを かく？
+              </label>
+              <input id="step-text-input" data-field-target="whenText" type="text" value="${escapeHtml(state.whenText)}"
+                placeholder="れい：きょうの やすみじかんに"
+                class="w-full p-2.5 rounded-2xl border-3 border-amber-400 text-base sm:text-lg font-bold bg-white focus:outline-none" />
+            </div>
+          </div>
+        `;
+
+        const inputEl = document.getElementById('step-text-input');
+        inputEl.addEventListener('focus', () => setActiveField('whenText'));
+        inputEl.addEventListener('click', () => setActiveField('whenText'));
+        inputEl.addEventListener('input', (e) => {
+          state.whenText = e.target.value;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+
+        document.getElementById('clear-when-btn').addEventListener('click', () => {
+          setActiveField('whenText');
+          state.whenText = '';
+          inputEl.value = '';
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+
+        document.querySelectorAll('.when-combo-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveField('whenText');
+            const chip = btn.dataset.whenChip;
+            const cur = state.whenText.trim();
+            let next = '';
+
+            if (!cur) {
+              next = chip;
+            } else {
+              const dayWords = ['きょう', 'きのう', 'おととい', 'にちようび', 'どようび'];
+              if (dayWords.includes(cur) && !chip.startsWith('の')) {
+                next = cur + 'の' + chip;
+              } else {
+                next = cur + chip;
+              }
+            }
+            state.whenText = next;
+            inputEl.value = next;
+            state.isManualEdited = false;
+            renderGenkouPaper();
+            triggerOwlAnimation('nod');
+          });
+        });
+      }
+
+      // --- ステップ2：どこで ---
+      else if (state.currentStep === 2) {
+        const chips = ['がっこうで', 'きょうしつで', 'こうていで', 'たいいくかんで', 'こうえんで', 'おうちで', 'おみせで'];
+        container.innerHTML = renderChipAndInputHTML({
+          fieldTarget: 'whereText',
+          label: 'どこで あった こと？',
+          placeholder: 'れい：こうていで、おうちで',
+          value: state.whereText,
+          chips
+        });
+        bindChipAndInputEvents('whereText', (val) => {
+          state.whereText = val;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+      }
+
+      // --- ステップ3：なにをしたか ---
+      else if (state.currentStep === 3) {
+        const chips = [
+          'なわとびをしました',
+          'おにごっこをしました',
+          'ほんをよみました',
+          'えをかきました',
+          'おてつだいをしました',
+          'おかいものにいきました'
+        ];
+        container.innerHTML = renderChipAndInputHTML({
+          fieldTarget: 'whatText',
+          label: 'なにを した？ どんな ことが あった？',
+          placeholder: 'れい：なわとびをしました',
+          value: state.whatText,
+          chips
+        });
+        bindChipAndInputEvents('whatText', (val) => {
+          state.whatText = val;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+      }
+
+      // --- ステップ4：そのときどう思った？（複数選択対応） ---
+      else if (state.currentStep === 4) {
+        const chips = [
+          'たのしかったです',
+          'うれしかったです',
+          'どきどきしました',
+          'びっくりしました',
+          'がんばったなとおもいました',
+          'くやしかったです'
+        ];
+        container.innerHTML = `
+          <div class="flex flex-col gap-2.5">
+            <div class="bg-amber-50/80 p-3 rounded-2xl border-2 border-amber-200 flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <p class="text-xs sm:text-sm font-extrabold text-amber-900">
+                  👇 いくつでも えらんで つなげられるよ！
+                </p>
+                <button id="clear-feeling-btn" type="button"
+                  class="kid-btn bg-white hover:bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-xl border border-rose-300 text-xs cursor-pointer">
+                  🔄 ぜんぶ けす
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${chips.map(c => `
+                  <button type="button" data-feel-chip="${escapeHtml(c)}"
+                    class="feel-combo-chip kid-btn bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3 py-1.5 rounded-2xl border-2 border-amber-300 text-xs sm:text-sm cursor-pointer">
+                    ${escapeHtml(c)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div>
+              <label for="step-text-input" class="block text-sm font-extrabold text-stone-800 mb-1">
+                そのとき どう おもった？
+              </label>
+              <input id="step-text-input" data-field-target="feelingText" type="text" value="${escapeHtml(state.feelingText)}"
+                placeholder="れい：たのしかったです。うれしかったです。"
+                class="w-full p-2.5 rounded-2xl border-3 border-amber-400 text-base sm:text-lg font-bold bg-white focus:outline-none" />
+            </div>
+          </div>
+        `;
+
+        const inputEl = document.getElementById('step-text-input');
+        inputEl.addEventListener('focus', () => setActiveField('feelingText'));
+        inputEl.addEventListener('click', () => setActiveField('feelingText'));
+        inputEl.addEventListener('input', (e) => {
+          state.feelingText = e.target.value;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+
+        document.getElementById('clear-feeling-btn').addEventListener('click', () => {
+          setActiveField('feelingText');
+          state.feelingText = '';
+          inputEl.value = '';
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+
+        document.querySelectorAll('.feel-combo-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveField('feelingText');
+            const chip = btn.dataset.feelChip;
+            const cur = state.feelingText.trim();
+            let next = '';
+            if (!cur) {
+              next = ensureMaru(chip);
+            } else {
+              next = ensureMaru(cur) + ensureMaru(chip);
+            }
+            state.feelingText = next;
+            inputEl.value = next;
+            state.isManualEdited = false;
+            renderGenkouPaper();
+            triggerOwlAnimation('nod');
+          });
+        });
+      }
+
+      // --- ステップ5：だれかになにかいわれた？ ---
+      else if (state.currentStep === 5) {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-1">
+            <button id="btn-told-yes" type="button"
+              class="kid-btn p-4 rounded-3xl border-3 font-black text-base sm:text-lg flex flex-col items-center gap-1.5 cursor-pointer ${
+                state.wasTold === 'yes'
+                  ? 'bg-emerald-500 text-white border-emerald-700'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-400'
+              }">
+              <span class="text-2xl">🗣️</span>
+              <span>いわれたよ！</span>
+            </button>
+
+            <button id="btn-told-no" type="button"
+              class="kid-btn p-4 rounded-3xl border-3 font-black text-base sm:text-lg flex flex-col items-center gap-1.5 cursor-pointer ${
+                state.wasTold === 'no'
+                  ? 'bg-sky-500 text-white border-sky-700'
+                  : 'bg-sky-50 hover:bg-sky-100 text-sky-950 border-sky-400'
+              }">
+              <span class="text-2xl">😊</span>
+              <span>いわれなかった</span>
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-told-yes').addEventListener('click', () => {
+          state.wasTold = 'yes';
+          state.isManualEdited = false;
+          renderGenkouPaper();
+          goToStep(6);
+        });
+
+        document.getElementById('btn-told-no').addEventListener('click', () => {
+          state.wasTold = 'no';
+          state.isManualEdited = false;
+          renderGenkouPaper();
+          goToStep(7);
+        });
+      }
+
+      // --- ステップ6：だれに なんて いわれたの？ ---
+      else if (state.currentStep === 6) {
+        const whoChips = ['せんせいに', 'おかあさんに', 'おとうさんに', 'おともだちに', 'おばあちゃんに'];
+        const saidChips = ['じょうずだね', 'すごいね', 'ありがとう', 'いっしょに あそぼう', 'がんばったね'];
+        const afterChips = [
+          'とても うれしかったです',
+          'えがおに なりました',
+          'もっと がんばろうと おもいました',
+          'ほっと しました',
+          'また いっしょに やりたいです'
+        ];
+        container.innerHTML = `
+          <div class="flex flex-col gap-3 bg-amber-50/60 p-3.5 rounded-2xl border-2 border-amber-200">
+            <div>
+              <label class="block text-sm font-extrabold text-stone-800 mb-1">① だれに いわれた？（タップして かけるよ）</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                ${whoChips.map(c => `
+                  <button type="button" data-who="${c}"
+                    class="who-chip kid-btn bg-white hover:bg-amber-200 text-stone-800 font-bold px-3 py-1.5 rounded-xl border border-amber-300 text-sm cursor-pointer">
+                    ${c}
+                  </button>
+                `).join('')}
+              </div>
+              <input id="input-who" data-field-target="whoTold" type="text" value="${escapeHtml(state.whoTold)}"
+                placeholder="れい：せんせいに、おともだちに"
+                class="w-full p-2.5 rounded-xl border-2 border-amber-300 text-base font-bold bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-extrabold text-stone-800 mb-1">② なんて いわれたの？（タップして かけるよ）</label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                ${saidChips.map(c => `
+                  <button type="button" data-said="${c}"
+                    class="said-chip kid-btn bg-white hover:bg-emerald-100 text-stone-800 font-bold px-3 py-1.5 rounded-xl border border-emerald-300 text-sm cursor-pointer">
+                    「${c}」
+                  </button>
+                `).join('')}
+              </div>
+              <input id="input-said" data-field-target="whatTold" type="text" value="${escapeHtml(state.whatTold)}"
+                placeholder="れい：じょうずだね"
+                class="w-full p-2.5 rounded-xl border-2 border-amber-300 text-base font-bold bg-white focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs sm:text-sm font-extrabold text-stone-700 mb-1">
+                ③ それを きいて どう おもった？（タップして えらべるよ）
+              </label>
+              <div class="flex flex-wrap gap-1.5 mb-2">
+                ${afterChips.map(c => `
+                  <button type="button" data-after="${c}"
+                    class="after-chip kid-btn bg-white hover:bg-sky-100 text-stone-800 font-bold px-3 py-1.5 rounded-xl border border-sky-300 text-xs sm:text-sm cursor-pointer">
+                    ${c}
+                  </button>
+                `).join('')}
+              </div>
+              <input id="input-after" data-field-target="afterFeeling" type="text" value="${escapeHtml(state.afterFeeling)}"
+                placeholder="れい：とても うれしかったです"
+                class="w-full p-2.5 rounded-xl border-2 border-amber-200 text-base font-bold bg-white focus:outline-none" />
+            </div>
+          </div>
+        `;
+
+        const inputWho = document.getElementById('input-who');
+        const inputSaid = document.getElementById('input-said');
+        const inputAfter = document.getElementById('input-after');
+
+        inputWho.addEventListener('focus', () => setActiveField('whoTold'));
+        inputWho.addEventListener('click', () => setActiveField('whoTold'));
+        inputSaid.addEventListener('focus', () => setActiveField('whatTold'));
+        inputSaid.addEventListener('click', () => setActiveField('whatTold'));
+        inputAfter.addEventListener('focus', () => setActiveField('afterFeeling'));
+        inputAfter.addEventListener('click', () => setActiveField('afterFeeling'));
+
+        document.querySelectorAll('.who-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveField('whoTold');
+            state.whoTold = btn.dataset.who;
+            inputWho.value = state.whoTold;
+            state.isManualEdited = false;
+            renderGenkouPaper();
+          });
+        });
+
+        document.querySelectorAll('.said-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveField('whatTold');
+            state.whatTold = btn.dataset.said;
+            inputSaid.value = state.whatTold;
+            state.isManualEdited = false;
+            renderGenkouPaper();
+          });
+        });
+
+        document.querySelectorAll('.after-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setActiveField('afterFeeling');
+            state.afterFeeling = btn.dataset.after;
+            inputAfter.value = state.afterFeeling;
+            state.isManualEdited = false;
+            renderGenkouPaper();
+            triggerOwlAnimation('nod');
+          });
+        });
+
+        inputWho.addEventListener('input', (e) => {
+          state.whoTold = e.target.value;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+        inputSaid.addEventListener('input', (e) => {
+          state.whatTold = e.target.value;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+        inputAfter.addEventListener('input', (e) => {
+          state.afterFeeling = e.target.value;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+      }
+
+      // --- ステップ7：これからどうしたい？ ---
+      else if (state.currentStep === 7) {
+        const chips = [
+          'もっとがんばりたいです。',
+          'またやりたいです。',
+          'またいきたいです。',
+          'こんどはがんばりたいです。',
+          'もっとれんしゅうしたいです。'
+        ];
+        container.innerHTML = renderChipAndInputHTML({
+          fieldTarget: 'futureText',
+          label: 'これから どう したい？',
+          placeholder: 'れい：もっとがんばりたいです。',
+          value: state.futureText,
+          chips
+        });
+        bindChipAndInputEvents('futureText', (val) => {
+          state.futureText = val;
+          state.isManualEdited = false;
+          renderGenkouPaper();
+        });
+      }
+
+      // --- ステップ8：かんせい＆ふりかえり ---
+      else if (state.currentStep === 8) {
+        const bodyText = buildDiaryBodyText();
+        const { kanjiCount, katakanaCount } = countKanjiAndKatakana(bodyText);
+        const kVal = state.kanjiCountOverride !== null ? state.kanjiCountOverride : kanjiCount;
+        const kataVal = state.katakanaCountOverride !== null ? state.katakanaCountOverride : katakanaCount;
+
+        container.innerHTML = `
+          <div class="bg-gradient-to-br from-emerald-50 to-teal-50 p-4 rounded-2xl border-2 border-emerald-300 flex flex-col gap-3">
+            <div class="flex items-center gap-2 text-emerald-900 font-black text-lg">
+              <span>🎉</span>
+              <span>にっきが かんせい しました！</span>
+            </div>
+
+            <!-- さいごに 日記を全部読んでみる大きなボタン -->
+            <button id="step7-read-all-btn" type="button"
+              class="kid-btn w-full bg-sky-500 hover:bg-sky-600 text-white font-black py-3.5 px-4 rounded-2xl text-base sm:text-lg flex items-center justify-center gap-2 shadow cursor-pointer">
+              <span class="text-2xl">🔊</span>
+              <span>にっきを ぜんぶ よんでみる</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2 bg-white/80 p-2.5 rounded-xl border border-emerald-200">
+              <div>
+                <label class="block text-xs font-extrabold text-stone-700 mb-1">つかった かん字（かず）</label>
+                <input id="input-kanji-count" data-field-target="kanjiCountOverride" type="text" maxlength="2" value="${kVal}"
+                  class="w-full p-2 rounded-xl border-2 border-amber-300 text-center text-base font-black bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-stone-700 mb-1">カタカナのことば（かず）</label>
+                <input id="input-katakana-count" data-field-target="katakanaCountOverride" type="text" maxlength="2" value="${kataVal}"
+                  class="w-full p-2 rounded-xl border-2 border-sky-300 text-center text-base font-black bg-white" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="step7-edit-btn" type="button"
+                class="kid-btn w-full bg-amber-300 hover:bg-amber-400 text-amber-950 font-extrabold py-2.5 px-4 rounded-xl text-sm sm:text-base cursor-pointer">
+                ✏️ じを なおす
+              </button>
+            </div>
+          </div>
+        `;
+
+        const kInput = document.getElementById('input-kanji-count');
+        const kataInput = document.getElementById('input-katakana-count');
+        kInput.addEventListener('focus', () => setActiveField('kanjiCountOverride'));
+        kInput.addEventListener('click', () => setActiveField('kanjiCountOverride'));
+        kInput.addEventListener('input', (e) => {
+          updateFieldValue('kanjiCountOverride', e.target.value);
+        });
+
+        kataInput.addEventListener('focus', () => setActiveField('katakanaCountOverride'));
+        kataInput.addEventListener('click', () => setActiveField('katakanaCountOverride'));
+        kataInput.addEventListener('input', (e) => {
+          updateFieldValue('katakanaCountOverride', e.target.value);
+        });
+
+        document.getElementById('step7-read-all-btn').addEventListener('click', () => {
+          triggerOwlAnimation('happy');
+          const fullSpeech = `${state.dateVerticalStr}。${buildDiaryBodyText()}`;
+          speakText(fullSpeech, true);
+        });
+        document.getElementById('step7-edit-btn').addEventListener('click', () => {
+          openDirectEditPanel();
+        });
+      }
+
+      setActiveField(step.defaultField);
+    }
+
+    function renderChipAndInputHTML({ fieldTarget, label, placeholder, value, chips }) {
+      return `
+        <div class="flex flex-col gap-2.5">
+          <div>
+            <p class="text-xs sm:text-sm font-extrabold text-amber-800 mb-1.5">
+              👇 おして えらべる ボタン（おした あとに パッドで なおせるよ）
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              ${chips.map(c => `
+                <button type="button" data-chip="${escapeHtml(c)}"
+                  class="choice-chip kid-btn bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3 py-1.5 rounded-2xl border-2 border-amber-300 text-xs sm:text-sm cursor-pointer">
+                  ${escapeHtml(c)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label for="step-text-input" class="block text-sm font-extrabold text-stone-800 mb-1">
+              ${escapeHtml(label)}
+            </label>
+            <input id="step-text-input" data-field-target="${fieldTarget}" type="text" value="${escapeHtml(value)}"
+              placeholder="${escapeHtml(placeholder)}"
+              class="w-full p-2.5 rounded-2xl border-3 border-amber-400 text-base sm:text-lg font-bold bg-white focus:outline-none" />
+          </div>
+        </div>
+      `;
+    }
+
+    function bindChipAndInputEvents(fieldTarget, onChangeCallback) {
+      const inputEl = document.getElementById('step-text-input');
+      inputEl.addEventListener('focus', () => setActiveField(fieldTarget));
+      inputEl.addEventListener('click', () => setActiveField(fieldTarget));
+
+      document.querySelectorAll('.choice-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setActiveField(fieldTarget);
+          const val = btn.dataset.chip;
+          inputEl.value = val;
+          onChangeCallback(val);
+          triggerOwlAnimation('nod');
+        });
+      });
+
+      inputEl.addEventListener('input', (e) => {
+        onChangeCallback(e.target.value);
+      });
+    }
+
+    function goToStep(nextIdx) {
+      if (nextIdx < 0 || nextIdx >= STEPS.length) return;
+      state.currentStep = nextIdx;
+      renderStepUI();
+      triggerOwlAnimation(nextIdx === 8 ? 'happy' : 'nod');
+      speakText(STEPS[nextIdx].owlText);
+    }
+
+    // ==========================================
+    // 7. 直接編集パネル・モーダル・各種イベント登録
+    // ==========================================
+    function openDirectEditPanel() {
+      const panel = document.getElementById('direct-edit-panel');
+      const textarea = document.getElementById('direct-textarea');
+      textarea.value = buildDiaryBodyText();
+      textarea.dataset.fieldTarget = 'manualBodyText';
+      panel.classList.remove('hidden');
+      setActiveField('manualBodyText');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderGenkouPaper();
+      renderStepUI();
+      renderUniversalInputPad();
+
+      document.querySelectorAll('.input-mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.inputMode = tab.dataset.mode;
+          renderUniversalInputPad();
+        });
+      });
+
+      document.getElementById('next-step-btn').addEventListener('click', () => {
+        if (state.currentStep === 8) {
+          return;
+        }
+        if (state.currentStep === 5 && state.wasTold === null) {
+          state.wasTold = 'no';
+          goToStep(7);
+          return;
+        }
+        goToStep(state.currentStep + 1);
+      });
+
+      document.getElementById('prev-step-btn').addEventListener('click', () => {
+        if (state.currentStep === 7 && state.wasTold === 'no') {
+          goToStep(5);
+          return;
+        }
+        goToStep(state.currentStep - 1);
+      });
+
+      document.getElementById('owl-character').addEventListener('click', () => {
+        triggerOwlAnimation('nod');
+        speakText(STEPS[state.currentStep].owlText);
+      });
+      document.getElementById('speak-again-btn').addEventListener('click', () => {
+        triggerOwlAnimation('nod');
+        speakText(STEPS[state.currentStep].owlText);
+      });
+
+      document.getElementById('toggle-voice-btn').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        const icon = document.getElementById('voice-icon');
+        const label = document.getElementById('voice-label');
+        if (state.voiceEnabled) {
+          icon.textContent = '🔊';
+          label.textContent = 'こえ：オン';
+          speakText(STEPS[state.currentStep].owlText);
+        } else {
+          icon.textContent = '🔇';
+          label.textContent = 'こえ：オフ';
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+      });
+
+      document.getElementById('read-diary-btn').addEventListener('click', () => {
+        const body = buildDiaryBodyText();
+        const speech = body
+          ? `${state.dateVerticalStr}。${body}`
+          : `${state.dateVerticalStr}。まだ にっきの ぶんが はいっていないよ。`;
+        speakText(speech, true);
+      });
+
+      document.getElementById('edit-direct-btn').addEventListener('click', () => {
+        const panel = document.getElementById('direct-edit-panel');
+        if (panel.classList.contains('hidden')) {
+          openDirectEditPanel();
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('close-direct-edit-btn').addEventListener('click', () => {
+        document.getElementById('direct-edit-panel').classList.add('hidden');
+      });
+
+      const directTextarea = document.getElementById('direct-textarea');
+      directTextarea.addEventListener('focus', () => setActiveField('manualBodyText'));
+      directTextarea.addEventListener('click', () => setActiveField('manualBodyText'));
+      directTextarea.addEventListener('input', (e) => {
+        state.isManualEdited = true;
+        state.manualBodyText = e.target.value;
+        renderGenkouPaper();
+      });
+
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('reset-all-btn').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('modal-cancel-btn').addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+      document.getElementById('modal-ok-btn').addEventListener('click', () => {
+        state.currentStep = 0;
+        state.whenText = '';
+        state.whereText = '';
+        state.whatText = '';
+        state.feelingText = '';
+        state.wasTold = null;
+        state.whoTold = '';
+        state.whatTold = '';
+        state.afterFeeling = '';
+        state.futureText = '';
+        state.isManualEdited = false;
+        state.manualBodyText = '';
+        document.getElementById('direct-edit-panel').classList.add('hidden');
+        modal.classList.add('hidden');
+        renderGenkouPaper();
+        goToStep(0);
+      });
+    });
+  </script>
+</body>
+</html>
